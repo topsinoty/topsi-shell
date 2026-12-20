@@ -17,7 +17,10 @@ export interface Binding extends CommandSpec {
 }
 export interface Command {
   readonly spec: CommandSpec;
-  run(parameters: ReadonlyArray<string>, context: ProgramContext): Promise<number> | number;
+  readonly run: (
+    parameters: ReadonlyArray<string>,
+    context: ProgramContext,
+  ) => Promise<number> | number;
 }
 export interface Candidate {
   readonly value: string;
