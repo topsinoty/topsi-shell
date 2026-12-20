@@ -1,5 +1,5 @@
 import { escape as escapePattern, minimatch } from "minimatch";
-import { normalize, sequence } from "../../foundation/src/index.ts";
+import { normalize, sequence } from "../../core/src/index.ts";
 import type { FileSystem } from "../../fs/src/index.ts";
 import { UsageError, wordText, type Word } from "./parser.ts";
 

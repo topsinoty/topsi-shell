@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { encode } from "../../foundation/src/index.ts";
+import { encode } from "../../core/src/index.ts";
 import { createFs } from "../../fs/src/index.ts";
 import { parseLine, expandWords } from "../src/index.ts";
 

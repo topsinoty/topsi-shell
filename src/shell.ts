@@ -1,4 +1,4 @@
-import { encode, messageOf, sequence } from "../../foundation/src/index.ts";
+import { encode, messageOf, sequence } from "../../core/src/index.ts";
 import type { Program, ProgramContext, Registration } from "../../kernel/src/index.ts";
 import { builtin, locate } from "./commands.ts";
 import { completeInput } from "./completion.ts";

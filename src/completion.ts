@@ -1,6 +1,6 @@
 import * as z from "zod/mini";
 import { minimatch } from "minimatch";
-import { decode } from "../../foundation/src/index.ts";
+import { decode } from "../../core/src/index.ts";
 import type { ProgramContext } from "../../kernel/src/index.ts";
 import { parseLine, wordText } from "./parser.ts";
 import { resolvePath } from "./expand.ts";

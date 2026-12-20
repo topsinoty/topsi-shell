@@ -7,7 +7,7 @@ import {
   escapeCode,
   messageOf,
   sequence,
-} from "../../foundation/src/index.ts";
+} from "../../core/src/index.ts";
 import type { Output } from "../../kernel/src/index.ts";
 import type { Candidate, Shell } from "./model.ts";
 

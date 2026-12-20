@@ -1,6 +1,6 @@
 import { parse } from "smol-toml";
 import * as z from "zod/mini";
-import { decode, messageOf } from "../../foundation/src/index.ts";
+import { decode, messageOf } from "../../core/src/index.ts";
 import type { ProgramContext } from "../../kernel/src/index.ts";
 import { parseLine, type Word } from "./parser.ts";
 import type { CompletionSource, Settings } from "./model.ts";

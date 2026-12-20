@@ -1,4 +1,4 @@
-import { messageOf, parentOf } from "../../foundation/src/index.ts";
+import { messageOf, parentOf } from "../../core/src/index.ts";
 import { UsageError } from "./parser.ts";
 
 interface Subject {
