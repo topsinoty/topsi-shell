@@ -1,4 +1,5 @@
-import { csi, messageOf, normalize, parentOf } from "../../foundation/src/index.ts";
+import { csi, normalize, parentOf } from "../../foundation/src/index.ts";
+import { describeFailure } from "./failure.ts";
 import type { ProgramContext, Registration } from "../../kernel/src/index.ts";
 import { resolvePath, type Scope } from "./expand.ts";
 import { UsageError } from "./parser.ts";
@@ -196,7 +197,14 @@ export function commandRegistration(binding: Binding, command: Command): Registr
 
           context.exit(code);
         } catch (error) {
-          context.stderr.write(`${binding.name}: ${messageOf(error)}. Usage: ${binding.usage}\n`);
+          context.stderr.write(
+            `${describeFailure(error, {
+              name: binding.name,
+              usage: binding.usage,
+              args: context.args,
+            })}\n`,
+          );
+
           context.exit(error instanceof UsageError ? 2 : 1);
         }
       },
