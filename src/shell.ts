@@ -248,7 +248,7 @@ export function shellDefinition(version: string): Registration {
     canChdir: true,
     read: ["/"],
     write: [historyPath],
-    uses: ["desktop@1", "workspace@1", "prompt@1"],
+    uses: ["desktop@1", "workspace@1"],
   };
 }
 
