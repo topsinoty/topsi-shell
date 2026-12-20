@@ -3,14 +3,18 @@ import { parse } from "smol-toml";
 import { decode, messageOf } from "../../core/src/index.ts";
 import type { ProgramContext } from "../../kernel/src/index.ts";
 import { parseLine } from "./parser.ts";
+import { resolveHome } from "./expand.ts";
 import type { Word } from "./types.ts";
 import type { CompletionSource, Settings } from "./model.ts";
 
-export const home = "/home/visitor";
-export const historyPath = `${home}/.history`;
+export const historyPath = "~/.history";
+
+export function inHome(context: Pick<ProgramContext, "env">, path: string) {
+  return resolveHome(path, context.env);
+}
 
 export async function readSettings(context: ProgramContext, name: string) {
-  const paths = [`/etc/${name}.toml`, `${home}/.config/${name}.toml`];
+  const paths = [`/etc/${name}.toml`, inHome(context, `~/.config/${name}.toml`)];
 
   const sources = await Promise.all(
     paths.map(async (path) => {
@@ -45,11 +49,13 @@ function aliasesFor(entries: Record<string, string>) {
 }
 
 async function loadHistory(context: ProgramContext) {
-  if (!(await context.fs.stat(historyPath))) {
+  const path = inHome(context, historyPath);
+
+  if (!(await context.fs.stat(path))) {
     return [];
   }
 
-  const history = decode(await context.fs.read(historyPath));
+  const history = decode(await context.fs.read(path));
 
   return history.split("\n").filter(Boolean).slice(-500);
 }
@@ -78,7 +84,6 @@ export async function shellSettings(context: ProgramContext): Promise<Settings> 
     }
   }
 
-  env["HOME"] = home;
   env["PWD"] = context.cwd;
   env["PATH"] ??= "/usr/local/bin:/usr/bin:/bin:~/.local/bin";
   env["PS1"] ??= "\\w $ ";

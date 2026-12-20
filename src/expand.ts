@@ -1,5 +1,5 @@
 import type { Scope, Expansion, Word } from "./types.ts";
-import { normalize, sequence } from "../../core/src/index.ts";
+import { expandHome, normalize, sequence } from "../../core/src/index.ts";
 import { UsageError, wordText } from "./parser.ts";
 
 const matching = {
@@ -15,9 +15,7 @@ function hasPattern(value: string): boolean {
 }
 
 export function resolveHome(value: string, environment: Scope["env"]): string {
-  const home = environment["HOME"] ?? "/home/visitor";
-
-  return value === "~" || value.startsWith("~/") ? home + value.slice(1) : value;
+  return expandHome(value, environment["HOME"] ?? "/");
 }
 
 export function resolvePath(value: string, scope: Scope): string {

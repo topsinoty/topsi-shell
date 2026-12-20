@@ -1,7 +1,7 @@
 import { workspaceSchema } from "./schema.ts";
 import { invoke, type ProgramContext } from "../../kernel/src/index.ts";
 import type { PromptRenderer } from "./model.ts";
-import { readSettings, home } from "./settings.ts";
+import { inHome, readSettings } from "./settings.ts";
 
 async function workspaceState(context: ProgramContext) {
   try {
@@ -18,6 +18,7 @@ export async function renderPrompt(
   duration: number,
 ) {
   const { cwd, env } = context;
+  const home = inHome(context, "~");
 
   if (!prompt) {
     const pattern = env["PS1"] ?? "\\w $ ";

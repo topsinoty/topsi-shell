@@ -8,7 +8,7 @@ import { expandWords, resolvePath } from "./expand.ts";
 import type { Settings, Shell, ShellOptions } from "./model.ts";
 import { parseLine, wordText, UsageError } from "./parser.ts";
 import { renderPrompt } from "./prompt.ts";
-import { historyPath, shellSettings } from "./settings.ts";
+import { historyPath, inHome, shellSettings } from "./settings.ts";
 
 function shouldRun(step: Statement, status: number): boolean {
   return step.after === ";" || (step.after === "&&" ? status === 0 : status !== 0);
@@ -96,7 +96,7 @@ async function remember(line: string, settings: Settings, context: ProgramContex
 
   if (settings.shouldSave) {
     try {
-      await context.fs.write(historyPath, encode(settings.history.join("\n")));
+      await context.fs.write(inHome(context, historyPath), encode(settings.history.join("\n")));
     } catch (error) {
       context.stderr.write(`History was not saved: ${messageOf(error)}. Check storage.\n`);
     }

@@ -5,7 +5,7 @@ import { resolvePath } from "./expand.ts";
 import type { Scope } from "./types.ts";
 import { UsageError } from "./parser.ts";
 import type { Binding, Command, CompletionSource, Settings } from "./model.ts";
-import { home } from "./settings.ts";
+import { inHome } from "./settings.ts";
 
 export { escapeCode } from "../../core/src/index.ts";
 export const clearScreen = `${csi}2J`;
@@ -129,7 +129,7 @@ export async function builtin(
         throw new UsageError("Use cd [folder].");
       }
 
-      const path = first ? resolvePath(first, context) : home;
+      const path = first ? resolvePath(first, context) : inHome(context, "~");
 
       await context.sys.chdir(path);
       context.env["PWD"] = context.cwd;
