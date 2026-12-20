@@ -5,6 +5,7 @@ import type { Word } from "./parser.ts";
 
 export type CommandSpec = Readonly<{
   grants?: Grants;
+  globals?: ReadonlyArray<string>;
   name: string;
   description: string;
   usage: string;
