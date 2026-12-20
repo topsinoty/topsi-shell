@@ -1,5 +1,5 @@
 import { encode, messageOf, sequence } from "../../foundation/src/index.ts";
-import type { ProgramContext, Registration } from "../../kernel/src/index.ts";
+import type { Program, ProgramContext, Registration } from "../../kernel/src/index.ts";
 import { builtin, locate } from "./commands.ts";
 import { completeInput } from "./completion.ts";
 import { createLineEditor } from "./line.ts";
@@ -33,12 +33,12 @@ function parametersFor(step: Statement, settings: Settings, context: ProgramCont
   return expandWords(alias ? [...alias, ...rest] : step.words, context);
 }
 
-interface Invocation {
-  readonly context: ProgramContext;
-  readonly bindings: ReadonlyArray<Binding>;
-  readonly settings: Settings;
-  readonly signal: AbortSignal;
-}
+type Invocation = Readonly<{
+  context: ProgramContext;
+  bindings: ReadonlyArray<Binding>;
+  settings: Settings;
+  signal: AbortSignal;
+}>;
 
 async function run(step: Statement, input: Invocation): Promise<number> {
   const { context, bindings, settings, signal } = input;
@@ -66,7 +66,7 @@ async function run(step: Statement, input: Invocation): Promise<number> {
 
   const { cwd, env, stdin, stdout, stderr } = context;
 
-  const ticket = context.sys.spawn(command.path, parameters, {
+  const ticket = await context.sys.spawn(command.path, parameters, {
     cwd,
     env,
     stdin,
@@ -173,67 +173,74 @@ export async function createShell(context: ProgramContext, options: ShellOptions
   };
 }
 
-export function shellRegistration(options: ShellOptions): Registration {
+export function shellProgram(options: ShellOptions): Program {
+  let session: Shell | undefined;
+
   return {
+    async start(context) {
+      const shell = await createShell(context, options);
+
+      session = shell;
+      options.connected?.(context.pid, shell);
+
+      const editor =
+        options.interactive && context.args.length === 0
+          ? createLineEditor(shell, context.stdout, () => Number(context.env["COLUMNS"] ?? "80"))
+          : undefined;
+
+      context.stdin.onInterrupt(() => {
+        if (editor && !editor.busy()) {
+          void editor.cancel();
+        } else {
+          shell.interrupt();
+        }
+      });
+
+      context.stdin.onResize((columns, rows) => {
+        context.env["COLUMNS"] = String(columns);
+        context.env["LINES"] = String(rows);
+      });
+
+      context.ready();
+
+      if (editor) {
+        context.stdin.onData((data) => {
+          void editor.input(data);
+        });
+
+        await editor.start();
+      }
+
+      const [line] = context.args;
+
+      if (line !== undefined) {
+        context.exit(await shell.execute(line));
+      }
+    },
+    stop() {
+      session?.interrupt();
+    },
+  };
+}
+
+export function shellDefinition(version: string): Registration {
+  return {
+    version,
     name: "sh",
     package: "shell",
-    version: "0.1.0",
     kind: "session",
     system: true,
     canSpawn: true,
     canChdir: true,
     read: ["/"],
-    write: ["/"],
-    create() {
-      let session: Shell | undefined;
+    write: [historyPath],
+    uses: ["session@1", "workspace@1", "prompt@1"],
+  };
+}
 
-      return {
-        async start(context) {
-          const shell = await createShell(context, options);
-
-          session = shell;
-          options.connected?.(context.pid, shell);
-
-          const editor =
-            options.interactive && context.args.length === 0
-              ? createLineEditor(shell, context.stdout, () =>
-                  Number(context.env["COLUMNS"] ?? "80"),
-                )
-              : undefined;
-
-          context.stdin.onInterrupt(() => {
-            if (editor && !editor.busy()) {
-              void editor.cancel();
-            } else {
-              shell.interrupt();
-            }
-          });
-
-          context.stdin.onResize((columns, rows) => {
-            context.env["COLUMNS"] = String(columns);
-            context.env["LINES"] = String(rows);
-          });
-
-          context.ready();
-
-          if (editor) {
-            context.stdin.onData((data) => {
-              void editor.input(data);
-            });
-
-            await editor.start();
-          }
-
-          const [line] = context.args;
-
-          if (line !== undefined) {
-            context.exit(await shell.execute(line));
-          }
-        },
-        stop() {
-          session?.interrupt();
-        },
-      };
-    },
+export function shellRegistration(options: ShellOptions): Registration {
+  return {
+    ...shellDefinition("local"),
+    create: () => shellProgram(options),
   };
 }

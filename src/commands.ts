@@ -1,6 +1,6 @@
 import { csi, normalize, parentOf } from "../../foundation/src/index.ts";
 import { describeFailure } from "./failure.ts";
-import type { ProgramContext, Registration } from "../../kernel/src/index.ts";
+import type { Program, ProgramContext, Registration } from "../../kernel/src/index.ts";
 import { resolvePath, type Scope } from "./expand.ts";
 import { UsageError } from "./parser.ts";
 import type { Binding, Command, CompletionSource, Settings } from "./model.ts";
@@ -178,37 +178,48 @@ export async function builtin(
   return 0;
 }
 
-export function commandRegistration(binding: Binding, command: Command): Registration {
+export function commandProgram(command: Command): Program {
+  const { spec } = command;
+
+  return {
+    async start(context) {
+      context.ready();
+
+      try {
+        const code = await command.run(context.args, context);
+
+        context.exit(code);
+      } catch (error) {
+        context.stderr.write(
+          `${describeFailure(error, {
+            name: spec.name,
+            usage: spec.usage,
+            args: context.args,
+          })}\n`,
+        );
+
+        context.exit(error instanceof UsageError ? 2 : 1);
+      }
+    },
+    stop: () => undefined,
+  };
+}
+
+export function commandDefinition(binding: Binding, version: string): Registration {
   return {
     name: normalize(binding.path),
     package: binding.package,
-    version: "0.1.0",
+    version,
     kind: "command",
     system: true,
     read: ["/"],
-    write: ["/"],
-    canManage: binding.name === "kill",
-    create: () => ({
-      async start(context) {
-        context.ready();
+    ...binding.grants,
+  };
+}
 
-        try {
-          const code = await command.run(context.args, context);
-
-          context.exit(code);
-        } catch (error) {
-          context.stderr.write(
-            `${describeFailure(error, {
-              name: binding.name,
-              usage: binding.usage,
-              args: context.args,
-            })}\n`,
-          );
-
-          context.exit(error instanceof UsageError ? 2 : 1);
-        }
-      },
-      stop: () => undefined,
-    }),
+export function commandRegistration(binding: Binding, command: Command): Registration {
+  return {
+    ...commandDefinition(binding, "local"),
+    create: () => commandProgram(command),
   };
 }

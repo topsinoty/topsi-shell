@@ -1,44 +1,43 @@
-import type { ProgramContext } from "../../kernel/src/index.ts";
+import type { Grants, ProgramContext } from "../../kernel/src/index.ts";
 import type { Prompt } from "../../prompt/src/index.ts";
 import type { Word } from "./parser.ts";
 
-export interface CommandSpec {
-  readonly name: string;
-  readonly description: string;
-  readonly usage: string;
-  readonly flags?: Readonly<Record<string, string>>;
-  readonly subcommands?: Readonly<Record<string, string>>;
-  readonly sources?: ReadonlyArray<string>;
-}
-export interface Binding extends CommandSpec {
-  readonly package: string;
-  readonly path: string;
-  readonly graphical?: boolean;
-}
-export interface Command {
-  readonly spec: CommandSpec;
-  readonly run: (
-    parameters: ReadonlyArray<string>,
-    context: ProgramContext,
-  ) => Promise<number> | number;
-}
-export interface Candidate {
-  readonly value: string;
-  readonly description: string;
-  readonly start: number;
-}
-export interface CompletionSource {
-  readonly command: string;
-  readonly source: string;
-  readonly description: string;
-}
-export interface ShellOptions {
+export type CommandSpec = Readonly<{
+  grants?: Grants;
+  name: string;
+  description: string;
+  usage: string;
+  flags?: Readonly<Record<string, string>>;
+  subcommands?: Readonly<Record<string, string>>;
+  sources?: ReadonlyArray<string>;
+}>;
+export type Binding = CommandSpec &
+  Readonly<{
+    package: string;
+    path: string;
+    graphical?: boolean;
+  }>;
+export type Command = Readonly<{
+  spec: CommandSpec;
+  run: (parameters: ReadonlyArray<string>, context: ProgramContext) => Promise<number> | number;
+}>;
+export type Candidate = Readonly<{
+  value: string;
+  description: string;
+  start: number;
+}>;
+export type CompletionSource = Readonly<{
+  command: string;
+  source: string;
+  description: string;
+}>;
+export type ShellOptions = Readonly<{
   commands(): ReadonlyArray<Binding>;
   connected?(pid: number, shell: Shell): void;
   prompt?(): Prompt;
-  readonly now?: () => number;
-  readonly interactive?: boolean;
-}
+  now?: () => number;
+  interactive?: boolean;
+}>;
 export interface Shell {
   execute(line: string): Promise<number>;
   complete(line: string, cursor: number): Promise<ReadonlyArray<Candidate>>;
@@ -47,9 +46,9 @@ export interface Shell {
   history(): ReadonlyArray<string>;
   prompt(): Promise<{ left: string; right: string }>;
 }
-export interface Settings {
-  readonly aliases: Map<string, ReadonlyArray<Word>>;
-  readonly history: Array<string>;
-  readonly completions: Array<CompletionSource>;
-  readonly shouldSave: boolean;
-}
+export type Settings = Readonly<{
+  aliases: Map<string, ReadonlyArray<Word>>;
+  history: Array<string>;
+  completions: Array<CompletionSource>;
+  shouldSave: boolean;
+}>;
