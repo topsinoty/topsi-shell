@@ -1,98 +1,218 @@
-import type { FileSystem } from "../../fs/src/index.ts";
+import { encode, messageOf, sequence } from "../../foundation/src/index.ts";
+import type { ProgramContext, Registration } from "../../kernel/src/index.ts";
+import { builtin, locate } from "./commands.ts";
+import { completeInput } from "./completion.ts";
+import { expandWords, resolvePath } from "./expand.ts";
+import type { Binding, Settings, Shell, ShellOptions } from "./model.ts";
+import { parseLine, wordText, UsageError, type Statement } from "./parser.ts";
+import { renderPrompt } from "./prompt.ts";
+import { historyPath, shellSettings } from "./settings.ts";
 
-export interface CommandResult {
-  readonly code: number;
-  readonly output: string;
+function shouldRun(step: Statement, status: number): boolean {
+  return step.after === ";" || (step.after === "&&" ? status === 0 : status !== 0);
 }
-export interface Shell {
-  run(line: string): Promise<CommandResult>;
+
+function report(context: ProgramContext, error: unknown): number {
+  if (context.signal.aborted) {
+    return 130;
+  }
+
+  const hint = error instanceof UsageError ? "" : " Type help for available commands.";
+
+  context.stderr.write(`${messageOf(error)}${hint}\n`);
+
+  return error instanceof UsageError ? 2 : 1;
 }
 
-function words(line: string): Array<string> {
-  const result: Array<string> = [];
-  let value = "";
-  let quote = "";
+function parametersFor(step: Statement, settings: Settings, context: ProgramContext) {
+  const [first, ...rest] = step.words;
+  const name = first ? wordText(first, context.env) : "";
+  const alias = settings.aliases.get(name);
 
-  for (const char of line.trim()) {
-    if (char === quote) {
-      quote = "";
-    } else if (!quote && (char === '"' || char === "'")) {
-      quote = char;
-    } else if (!quote && char === " ") {
-      if (value) {
-        result.push(value);
-        value = "";
-      }
-    } else {
-      value += char;
+  return expandWords(alias ? [...alias, ...rest] : step.words, context);
+}
+
+interface Invocation {
+  readonly context: ProgramContext;
+  readonly bindings: ReadonlyArray<Binding>;
+  readonly settings: Settings;
+  readonly signal: AbortSignal;
+}
+
+async function run(step: Statement, input: Invocation): Promise<number> {
+  const { context, bindings, settings, signal } = input;
+  const [name, ...parameters] = await parametersFor(step, settings, context);
+
+  if (!name) {
+    return 0;
+  }
+
+  const command = locate(name, bindings, context);
+
+  if (!command) {
+    const exists = name.includes("/") && (await context.fs.stat(resolvePath(name, context)));
+
+    context.stderr.write(
+      `${name}: ${exists ? "not executable" : "command not found"}. Type help to list commands.\n`,
+    );
+
+    return exists ? 126 : 127;
+  }
+
+  if (command.path.startsWith("builtin:")) {
+    return builtin(name, parameters, context, settings, bindings);
+  }
+
+  const { cwd, env, stdin, stdout, stderr } = context;
+
+  const ticket = context.sys.spawn(command.path, parameters, {
+    cwd,
+    env,
+    stdin,
+    stdout,
+    stderr,
+    ...(!command.graphical && { signal }),
+  });
+
+  if (command.graphical) {
+    return (await ticket.ready) ? 0 : 1;
+  }
+
+  const outcome = await context.sys.wait(ticket.pid);
+
+  return outcome.code;
+}
+
+async function remember(line: string, settings: Settings, context: ProgramContext) {
+  if (!line.trim() || settings.history.at(-1) === line) {
+    return;
+  }
+
+  settings.history.push(line);
+
+  if (settings.history.length > 500) {
+    settings.history.shift();
+  }
+
+  if (settings.shouldSave) {
+    try {
+      await context.fs.write(historyPath, encode(settings.history.join("\n")));
+    } catch (error) {
+      context.stderr.write(`History was not saved: ${messageOf(error)}. Check storage.\n`);
     }
   }
-
-  if (value) {
-    result.push(value);
-  }
-
-  return result;
 }
 
-function success(output: string): CommandResult {
+export async function createShell(context: ProgramContext, options: ShellOptions): Promise<Shell> {
+  const settings = await shellSettings(context);
+  const now = options.now ?? Date.now;
+  const prompt = options.prompt?.();
+  const foreground: { job?: AbortController } = {};
+  let status = 0;
+  let duration = 0;
+
+  async function execute(line: string) {
+    if (foreground.job) {
+      throw new Error("BUSY");
+    }
+
+    const job = new AbortController();
+
+    foreground.job = job;
+    const start = now();
+
+    try {
+      await remember(line, settings, context);
+      const steps = parseLine(line);
+
+      await sequence(steps, async (step) => {
+        if (context.signal.aborted || job.signal.aborted || !shouldRun(step, status)) {
+          return;
+        }
+
+        try {
+          status = await run(step, {
+            context,
+            settings,
+            bindings: options.commands(),
+            signal: job.signal,
+          });
+        } catch (error) {
+          status = report(context, error);
+        }
+      });
+    } catch (error) {
+      status = report(context, error);
+    } finally {
+      duration = now() - start;
+      delete foreground.job;
+    }
+
+    if (job.signal.aborted) {
+      status = 130;
+    }
+
+    return status;
+  }
+
   return {
-    output,
-    code: 0,
+    execute,
+    complete: (line, cursor) =>
+      completeInput(line, cursor, context, options.commands(), settings.completions),
+    interrupt: () => {
+      foreground.job?.abort();
+    },
+    history: () => [...settings.history],
+    suggest(prefix) {
+      return prefix
+        ? (settings.history.findLast((line) => line.startsWith(prefix) && line !== prefix) ?? "")
+        : "";
+    },
+    prompt: () => renderPrompt(context, prompt, status, duration),
   };
 }
 
-export function createShell(fs: FileSystem, initialDirectory = "/home/visitor"): Shell {
-  let cwd = initialDirectory;
-
+export function shellRegistration(options: ShellOptions): Registration {
   return {
-    async run(line) {
-      const [command, ...parameters] = words(line);
-      const [path = cwd] = parameters;
+    name: "sh",
+    package: "shell",
+    version: "0.1.0",
+    kind: "session",
+    system: true,
+    canSpawn: true,
+    canChdir: true,
+    read: ["/"],
+    write: ["/"],
+    create() {
+      let session: Shell | undefined;
 
-      switch (command) {
-        case undefined: {
-          return success("");
-        }
+      return {
+        async start(context) {
+          const shell = await createShell(context, options);
 
-        case "pwd": {
-          return success(cwd);
-        }
+          session = shell;
+          options.connected?.(context.pid, shell);
 
-        case "echo": {
-          return success(parameters.join(" "));
-        }
+          context.stdin.onInterrupt(() => {
+            shell.interrupt();
+          });
 
-        case "cat": {
-          try {
-            return success(new TextDecoder().decode(await fs.read(path)));
-          } catch {
-            return {
-              code: 1,
-              output: `cat: ${path}: not found`,
-            };
+          context.stdin.onResize((columns, rows) => {
+            context.env["COLUMNS"] = String(columns);
+            context.env["LINES"] = String(rows);
+          });
+
+          context.ready();
+          const [line] = context.args;
+
+          if (line !== undefined) {
+            context.exit(await shell.execute(line));
           }
-        }
-
-        case "ls": {
-          const entries = await fs.list(path);
-
-          return success(entries.map((entry) => entry.name).join("  "));
-        }
-
-        case "cd": {
-          cwd = path;
-
-          return success("");
-        }
-
-        default: {
-          return {
-            code: 127,
-            output: `${command}: command not found`,
-          };
-        }
-      }
+        },
+        stop() {
+          session?.interrupt();
+        },
+      };
     },
   };
 }
