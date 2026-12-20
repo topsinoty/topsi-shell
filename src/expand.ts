@@ -1,13 +1,15 @@
-import { escape as escapePattern, minimatch } from "minimatch";
+import type { Patterns } from "./model.ts";
 import { normalize, sequence } from "../../core/src/index.ts";
 import type { FileSystem } from "../../fs/src/index.ts";
 import { UsageError, wordText, type Word } from "./parser.ts";
 
-export interface Scope {
-  readonly fs: FileSystem;
-  readonly cwd: string;
-  readonly env: Readonly<Record<string, string>>;
-}
+export type Scope = Readonly<{
+  fs: FileSystem;
+  cwd: string;
+  env: Readonly<Record<string, string>>;
+}>;
+
+type Expansion = Scope & Readonly<{ patterns: Patterns }>;
 
 const matching = {
   nocomment: true,
@@ -37,7 +39,11 @@ function append(prefix: string, value: string) {
   return `${prefix}${separator}${value}`;
 }
 
-async function expandPart(prefix: string, pattern: string, scope: Scope): Promise<Array<string>> {
+async function expandPart(
+  prefix: string,
+  pattern: string,
+  scope: Expansion,
+): Promise<Array<string>> {
   const path = normalize(prefix || ".", scope.cwd);
   const info = await scope.fs.stat(path);
 
@@ -52,11 +58,11 @@ async function expandPart(prefix: string, pattern: string, scope: Scope): Promis
   const entries = await scope.fs.list(path);
 
   return entries
-    .filter((item) => minimatch(item.name, pattern, matching))
+    .filter((item) => scope.patterns.minimatch(item.name, pattern, matching))
     .map((item) => append(prefix, item.name));
 }
 
-async function matches(pattern: string, scope: Scope): Promise<Array<string>> {
+async function matches(pattern: string, scope: Expansion): Promise<Array<string>> {
   let paths = [pattern.startsWith("/") ? "/" : ""];
   const parts = pattern.split("/").filter(Boolean);
 
@@ -77,7 +83,7 @@ async function matches(pattern: string, scope: Scope): Promise<Array<string>> {
   return paths;
 }
 
-async function expand(word: Word, scope: Scope): Promise<Array<string>> {
+async function expand(word: Word, scope: Expansion): Promise<Array<string>> {
   const plain = wordText(word, scope.env);
   const isTilde = word.pieces[0]?.kind === "bare";
   const value = isTilde ? resolveHome(plain, scope.env) : plain;
@@ -90,7 +96,7 @@ async function expand(word: Word, scope: Scope): Promise<Array<string>> {
     .map((piece) =>
       piece.kind === "bare"
         ? piece.value
-        : escapePattern(
+        : scope.patterns.escape(
             wordText(
               {
                 start: 0,
@@ -109,7 +115,7 @@ async function expand(word: Word, scope: Scope): Promise<Array<string>> {
 
 export async function expandWords(
   words: ReadonlyArray<Word>,
-  scope: Scope,
+  scope: Expansion,
 ): Promise<Array<string>> {
   const expansions = await Promise.all(words.map((word) => expand(word, scope)));
 

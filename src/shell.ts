@@ -25,16 +25,22 @@ function report(context: ProgramContext, error: unknown): number {
   return error instanceof UsageError ? 2 : 1;
 }
 
-function parametersFor(step: Statement, settings: Settings, context: ProgramContext) {
+function parametersFor(step: Statement, { context, settings, patterns }: Invocation) {
   const [first, ...rest] = step.words;
   const name = first ? wordText(first, context.env) : "";
   const alias = settings.aliases.get(name);
 
-  return expandWords(alias ? [...alias, ...rest] : step.words, context);
+  return expandWords(alias ? [...alias, ...rest] : step.words, {
+    fs: context.fs,
+    cwd: context.cwd,
+    env: context.env,
+    patterns,
+  });
 }
 
 type Invocation = Readonly<{
   context: ProgramContext;
+  patterns: ShellOptions["patterns"];
   bindings: ReadonlyArray<Binding>;
   settings: Settings;
   signal: AbortSignal;
@@ -42,7 +48,7 @@ type Invocation = Readonly<{
 
 async function run(step: Statement, input: Invocation): Promise<number> {
   const { context, bindings, settings, signal } = input;
-  const [name, ...parameters] = await parametersFor(step, settings, context);
+  const [name, ...parameters] = await parametersFor(step, input);
 
   if (!name) {
     return 0;
@@ -135,6 +141,7 @@ export async function createShell(context: ProgramContext, options: ShellOptions
           status = await run(step, {
             context,
             settings,
+            patterns: options.patterns,
             bindings: options.commands(),
             signal: job.signal,
           });
@@ -159,7 +166,14 @@ export async function createShell(context: ProgramContext, options: ShellOptions
   return {
     execute,
     complete: (line, cursor) =>
-      completeInput(line, cursor, context, options.commands(), settings.completions),
+      completeInput(
+        line,
+        cursor,
+        context,
+        options.patterns,
+        options.commands(),
+        settings.completions,
+      ),
     interrupt: () => {
       foreground.job?.abort();
     },

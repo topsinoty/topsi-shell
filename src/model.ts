@@ -1,3 +1,4 @@
+import type * as minimatch from "minimatch";
 import type { Grants, ProgramContext } from "../../kernel/src/index.ts";
 import type { Prompt } from "../../prompt/src/index.ts";
 import type { Word } from "./parser.ts";
@@ -35,7 +36,10 @@ export type PromptRenderer = (
   state: Parameters<Prompt["render"]>[0],
   sources: Parameters<Prompt["configure"]>[0],
 ) => Promise<ReturnType<Prompt["render"]>>;
+export type Patterns = Pick<typeof minimatch, "escape" | "minimatch">;
+
 export type ShellOptions = Readonly<{
+  patterns: Patterns;
   commands(): ReadonlyArray<Binding>;
   connected?(pid: number, shell: Shell): void;
   prompt?: PromptRenderer;

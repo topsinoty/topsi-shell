@@ -1,3 +1,4 @@
+import * as patterns from "minimatch";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { encode } from "../../core/src/index.ts";
@@ -73,6 +74,7 @@ function fixture() {
   const shells = new Map<number, Shell>();
 
   const host = shellRegistration({
+    patterns,
     commands: () => specs,
     connected(pid, shell) {
       shells.set(pid, shell);

@@ -1,22 +1,22 @@
 import * as z from "zod/mini";
-import { minimatch } from "minimatch";
+import type { Patterns, Binding, Candidate, CompletionSource } from "./model.ts";
 import { decode } from "../../core/src/index.ts";
 import type { ProgramContext } from "../../kernel/src/index.ts";
 import { parseLine, wordText } from "./parser.ts";
 import { resolvePath } from "./expand.ts";
 import { builtins, locate } from "./commands.ts";
-import type { Binding, Candidate, CompletionSource } from "./model.ts";
 
-interface Suggestion {
-  readonly value: string;
-  readonly description: string;
-}
-interface Query {
-  readonly context: ProgramContext;
-  readonly parameters: ReadonlyArray<string>;
-  readonly bindings: ReadonlyArray<Binding>;
-  readonly prefix: string;
-}
+type Suggestion = Readonly<{
+  value: string;
+  description: string;
+}>;
+type Query = Readonly<{
+  context: ProgramContext;
+  patterns: Patterns;
+  parameters: ReadonlyArray<string>;
+  bindings: ReadonlyArray<Binding>;
+  prefix: string;
+}>;
 const profiles = "/srv/site/content/profiles";
 
 function keys(value: unknown, base = "", depth = 0): Array<Suggestion> {
@@ -49,7 +49,8 @@ async function paths(query: Query, source: string) {
   return entries
     .filter(
       (item) =>
-        item.type === "directory" || (source !== "dirs" && (!glob || minimatch(item.name, glob))),
+        item.type === "directory" ||
+        (source !== "dirs" && (!glob || query.patterns.minimatch(item.name, glob))),
     )
     .map((item) => ({
       value: `${start}${item.name}${item.type === "directory" ? "/" : ""}`,
@@ -178,6 +179,7 @@ export async function completeInput(
   line: string,
   cursor: number,
   context: ProgramContext,
+  patterns: Patterns,
   bindings: ReadonlyArray<Binding>,
   completions: ReadonlyArray<CompletionSource>,
 ): Promise<Array<Candidate>> {
@@ -192,6 +194,7 @@ export async function completeInput(
 
     const query = {
       context,
+      patterns,
       prefix,
       bindings,
       parameters,
