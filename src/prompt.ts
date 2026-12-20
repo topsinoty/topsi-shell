@@ -1,6 +1,6 @@
 import * as z from "zod/mini";
 import { invoke, type ProgramContext } from "../../kernel/src/index.ts";
-import type { Prompt } from "../../prompt/src/index.ts";
+import type { PromptRenderer } from "./model.ts";
 import { readSettings, home } from "./settings.ts";
 
 const workspaceSchema = z.object({
@@ -19,7 +19,7 @@ async function workspaceState(context: ProgramContext) {
 
 export async function renderPrompt(
   context: ProgramContext,
-  prompt: Prompt | undefined,
+  prompt: PromptRenderer | undefined,
   status: number,
   duration: number,
 ) {
@@ -37,20 +37,19 @@ export async function renderPrompt(
 
   const sources = await readSettings(context, "prompt");
 
-  prompt.configure(sources, (message) => {
-    context.stderr.write(`${message}\n`);
-  });
-
   const workspace = await workspaceState(context);
 
-  return prompt.render({
-    cwd,
-    env,
-    status,
-    duration,
-    home,
-    columns: Number(env["COLUMNS"] ?? 80),
-    time: new Date().toTimeString().slice(0, 5),
-    ...(workspace && { workspace }),
-  });
+  return prompt(
+    {
+      cwd,
+      env,
+      status,
+      duration,
+      home,
+      columns: Number(env["COLUMNS"] ?? 80),
+      time: new Date().toTimeString().slice(0, 5),
+      ...(workspace && { workspace }),
+    },
+    sources,
+  );
 }

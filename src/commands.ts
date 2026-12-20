@@ -156,13 +156,10 @@ export async function builtin(
     }
 
     case "logout": {
-      const handle = await context.request("session@1");
+      const handle = await context.request("desktop@1");
 
       try {
-        await handle.call("execute", {
-          name: "logout",
-          args: [],
-        });
+        await handle.call("logout");
       } finally {
         handle.close();
       }

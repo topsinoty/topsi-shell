@@ -1,11 +1,11 @@
 id = 'shell'
-version = '0.2.1'
+version = '0.3.0'
 stub = false
 license = 'MIT'
 format = 'js-module'
 entry = 'dist/index.js'
 provides = ['shell@1', 'command@1']
 requires = ['fs@1', 'os@1', 'core@1']
-uses = ['prompt@1', 'workspace@1', 'session@1']
+uses = ['prompt@1', 'workspace@1', 'desktop@1']
 commands = ['sh']
 memory = '8MB'

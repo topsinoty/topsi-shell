@@ -31,10 +31,14 @@ export type CompletionSource = Readonly<{
   source: string;
   description: string;
 }>;
+export type PromptRenderer = (
+  state: Parameters<Prompt["render"]>[0],
+  sources: Parameters<Prompt["configure"]>[0],
+) => Promise<ReturnType<Prompt["render"]>>;
 export type ShellOptions = Readonly<{
   commands(): ReadonlyArray<Binding>;
   connected?(pid: number, shell: Shell): void;
-  prompt?(): Prompt;
+  prompt?: PromptRenderer;
   now?: () => number;
   interactive?: boolean;
 }>;

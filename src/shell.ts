@@ -107,7 +107,7 @@ async function remember(line: string, settings: Settings, context: ProgramContex
 export async function createShell(context: ProgramContext, options: ShellOptions): Promise<Shell> {
   const settings = await shellSettings(context);
   const now = options.now ?? Date.now;
-  const prompt = options.prompt?.();
+  const { prompt } = options;
   const foreground: { job?: AbortController } = {};
   let status = 0;
   let duration = 0;
@@ -234,7 +234,7 @@ export function shellDefinition(version: string): Registration {
     canChdir: true,
     read: ["/"],
     write: [historyPath],
-    uses: ["session@1", "workspace@1", "prompt@1"],
+    uses: ["desktop@1", "workspace@1", "prompt@1"],
   };
 }
 
