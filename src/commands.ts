@@ -1,12 +1,12 @@
-import { messageOf, normalize, parentOf } from "../../foundation/src/index.ts";
+import { csi, messageOf, normalize, parentOf } from "../../foundation/src/index.ts";
 import type { ProgramContext, Registration } from "../../kernel/src/index.ts";
 import { resolvePath, type Scope } from "./expand.ts";
 import { UsageError } from "./parser.ts";
 import type { Binding, Command, CompletionSource, Settings } from "./model.ts";
 import { home } from "./settings.ts";
 
-export const escapeCode = "\u{1B}";
-export const clearScreen = `${escapeCode}[2J`;
+export { escapeCode } from "../../foundation/src/index.ts";
+export const clearScreen = `${csi}2J`;
 
 const builtinSpecs = [
   ["cd", "cd [folder]", "Change directory", "dirs"],

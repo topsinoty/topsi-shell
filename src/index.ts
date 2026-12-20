@@ -4,3 +4,4 @@ export * from "./expand.ts";
 export * from "./model.ts";
 export * from "./commands.ts";
 export { home } from "./settings.ts";
+export * from "./line.ts";

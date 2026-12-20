@@ -2,6 +2,7 @@ import { encode, messageOf, sequence } from "../../foundation/src/index.ts";
 import type { ProgramContext, Registration } from "../../kernel/src/index.ts";
 import { builtin, locate } from "./commands.ts";
 import { completeInput } from "./completion.ts";
+import { createLineEditor } from "./line.ts";
 import { expandWords, resolvePath } from "./expand.ts";
 import type { Binding, Settings, Shell, ShellOptions } from "./model.ts";
 import { parseLine, wordText, UsageError, type Statement } from "./parser.ts";
@@ -193,8 +194,17 @@ export function shellRegistration(options: ShellOptions): Registration {
           session = shell;
           options.connected?.(context.pid, shell);
 
+          const editor =
+            options.interactive && context.args.length === 0
+              ? createLineEditor(shell, context.stdout)
+              : undefined;
+
           context.stdin.onInterrupt(() => {
-            shell.interrupt();
+            if (editor && !editor.busy()) {
+              void editor.cancel();
+            } else {
+              shell.interrupt();
+            }
           });
 
           context.stdin.onResize((columns, rows) => {
@@ -203,6 +213,15 @@ export function shellRegistration(options: ShellOptions): Registration {
           });
 
           context.ready();
+
+          if (editor) {
+            context.stdin.onData((data) => {
+              void editor.input(data);
+            });
+
+            await editor.start();
+          }
+
           const [line] = context.args;
 
           if (line !== undefined) {
