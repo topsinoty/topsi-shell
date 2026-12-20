@@ -1,13 +1,7 @@
-import * as z from "zod/mini";
+import { workspaceSchema } from "./schema.ts";
 import { invoke, type ProgramContext } from "../../kernel/src/index.ts";
 import type { PromptRenderer } from "./model.ts";
 import { readSettings, home } from "./settings.ts";
-
-const workspaceSchema = z.object({
-  baseRelease: z.string(),
-  changes: z.number(),
-  backend: z.string(),
-});
 
 async function workspaceState(context: ProgramContext) {
   try {

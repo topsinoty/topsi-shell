@@ -1,5 +1,5 @@
+import { config } from "./schema.ts";
 import { parse } from "smol-toml";
-import * as z from "zod/mini";
 import { decode, messageOf } from "../../core/src/index.ts";
 import type { ProgramContext } from "../../kernel/src/index.ts";
 import { parseLine } from "./parser.ts";
@@ -8,20 +8,6 @@ import type { CompletionSource, Settings } from "./model.ts";
 
 export const home = "/home/visitor";
 export const historyPath = `${home}/.history`;
-const fields = z.record(z.string(), z.string());
-
-const completion = z.strictObject({
-  command: z.string(),
-  source: z.string(),
-  description: z.string(),
-});
-
-const config = z.strictObject({
-  save_history: z.optional(z.boolean()),
-  env: z.optional(fields),
-  alias: z.optional(fields),
-  complete: z.optional(z.array(completion)),
-});
 
 export async function readSettings(context: ProgramContext, name: string) {
   const paths = [`/etc/${name}.toml`, `${home}/.config/${name}.toml`];
