@@ -51,7 +51,7 @@ void test("the line editor edits, submits and browses history", async () => {
   const { editor, executed, written } = fixture();
 
   await editor.start();
-  assert.equal(written[0], "dir\n");
+  assert.ok(written[0]?.endsWith("dir\n"));
   await editor.input(`echo xy${left}${left}${rubout}Z\r`);
   assert.deepEqual(executed, ["echoZxy"]);
   await editor.input(`ls\r${up}${up}\r`);

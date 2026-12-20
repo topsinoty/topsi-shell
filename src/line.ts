@@ -21,6 +21,7 @@ export interface LineEditor {
 interface Session {
   readonly shell: Shell;
   readonly output: Output;
+  readonly columns: () => number;
   line: string;
   cursor: number;
   browse: number;
@@ -118,8 +119,9 @@ function erase(session: Session, start: number, end: number) {
 async function fresh(session: Session) {
   const { left } = await session.shell.prompt();
   const split = left.lastIndexOf("\n");
+  const pad = " ".repeat(Math.max(session.columns() - 1, 0));
 
-  session.output.write(left.slice(0, split + 1));
+  session.output.write(`${csi}2m%${csi}0m${pad}\r${csi}K${left.slice(0, split + 1)}`);
   session.prompt = left.slice(split + 1);
   session.browse = -1;
   session.draft = "";
@@ -296,10 +298,15 @@ async function press(session: Session, value: string) {
   render(session);
 }
 
-export function createLineEditor(shell: Shell, output: Output): LineEditor {
+export function createLineEditor(
+  shell: Shell,
+  output: Output,
+  columns: () => number = () => 80,
+): LineEditor {
   const session: Session = {
     shell,
     output,
+    columns,
     line: "",
     cursor: 0,
     browse: -1,

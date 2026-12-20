@@ -196,7 +196,9 @@ export function shellRegistration(options: ShellOptions): Registration {
 
           const editor =
             options.interactive && context.args.length === 0
-              ? createLineEditor(shell, context.stdout)
+              ? createLineEditor(shell, context.stdout, () =>
+                  Number(context.env["COLUMNS"] ?? "80"),
+                )
               : undefined;
 
           context.stdin.onInterrupt(() => {
