@@ -1,22 +1,5 @@
-type Operator = ";" | "&&" | "||";
-type Kind = "bare" | "quoted" | "variable";
-type Piece = Readonly<{
-  kind: Kind;
-  value: string;
-}>;
-export type Word = Readonly<{
-  start: number;
-  pieces: ReadonlyArray<Piece>;
-}>;
-export type Statement = Readonly<{
-  after: Operator;
-  words: ReadonlyArray<Word>;
-}>;
-interface Cursor {
-  readonly line: string;
-  readonly isPartial: boolean;
-  position: number;
-}
+import type { Operator, Piece, Word, Statement, Cursor } from "./types.ts";
+
 export class UsageError extends Error {}
 const letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_";
 

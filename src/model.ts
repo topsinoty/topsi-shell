@@ -1,7 +1,7 @@
 import type * as minimatch from "minimatch";
 import type { Grants, ProgramContext } from "../../kernel/src/index.ts";
 import type { Prompt } from "../../prompt/src/index.ts";
-import type { Word } from "./parser.ts";
+import type { Word } from "./types.ts";
 
 export type CommandSpec = Readonly<{
   grants?: Grants;

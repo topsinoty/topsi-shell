@@ -1,11 +1,12 @@
+import type { Invocation, Statement } from "./types.ts";
 import { encode, messageOf, sequence } from "../../core/src/index.ts";
 import type { Program, ProgramContext, Registration } from "../../kernel/src/index.ts";
 import { builtin, locate } from "./commands.ts";
 import { completeInput } from "./completion.ts";
 import { createLineEditor } from "./line.ts";
 import { expandWords, resolvePath } from "./expand.ts";
-import type { Binding, Settings, Shell, ShellOptions } from "./model.ts";
-import { parseLine, wordText, UsageError, type Statement } from "./parser.ts";
+import type { Settings, Shell, ShellOptions } from "./model.ts";
+import { parseLine, wordText, UsageError } from "./parser.ts";
 import { renderPrompt } from "./prompt.ts";
 import { historyPath, shellSettings } from "./settings.ts";
 
@@ -37,14 +38,6 @@ function parametersFor(step: Statement, { context, settings, patterns }: Invocat
     patterns,
   });
 }
-
-type Invocation = Readonly<{
-  context: ProgramContext;
-  patterns: ShellOptions["patterns"];
-  bindings: ReadonlyArray<Binding>;
-  settings: Settings;
-  signal: AbortSignal;
-}>;
 
 async function run(step: Statement, input: Invocation): Promise<number> {
   const { context, bindings, settings, signal } = input;

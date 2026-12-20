@@ -1,15 +1,6 @@
-import type { Patterns } from "./model.ts";
+import type { Scope, Expansion, Word } from "./types.ts";
 import { normalize, sequence } from "../../core/src/index.ts";
-import type { FileSystem } from "../../fs/src/index.ts";
-import { UsageError, wordText, type Word } from "./parser.ts";
-
-export type Scope = Readonly<{
-  fs: FileSystem;
-  cwd: string;
-  env: Readonly<Record<string, string>>;
-}>;
-
-type Expansion = Scope & Readonly<{ patterns: Patterns }>;
+import { UsageError, wordText } from "./parser.ts";
 
 const matching = {
   nocomment: true,

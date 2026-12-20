@@ -1,3 +1,4 @@
+import type { LineEditor, Session } from "./types.ts";
 import {
   backspaceKey,
   controlKey,
@@ -10,25 +11,6 @@ import {
 } from "../../core/src/index.ts";
 import type { Output } from "../../kernel/src/index.ts";
 import type { Candidate, Shell } from "./model.ts";
-
-export interface LineEditor {
-  start(): Promise<void>;
-  input(data: string): Promise<void>;
-  cancel(): Promise<void>;
-  busy(): boolean;
-}
-
-interface Session {
-  readonly shell: Shell;
-  readonly output: Output;
-  readonly columns: () => number;
-  line: string;
-  cursor: number;
-  browse: number;
-  draft: string;
-  prompt: string;
-  isBusy: boolean;
-}
 
 function isFinal(char: string) {
   return char >= "@" && char <= "~";

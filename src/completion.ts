@@ -1,3 +1,4 @@
+import type { Suggestion, Query } from "./types.ts";
 import * as z from "zod/mini";
 import type { Patterns, Binding, Candidate, CompletionSource } from "./model.ts";
 import { decode } from "../../core/src/index.ts";
@@ -6,17 +7,6 @@ import { parseLine, wordText } from "./parser.ts";
 import { resolvePath } from "./expand.ts";
 import { builtins, locate } from "./commands.ts";
 
-type Suggestion = Readonly<{
-  value: string;
-  description: string;
-}>;
-type Query = Readonly<{
-  context: ProgramContext;
-  patterns: Patterns;
-  parameters: ReadonlyArray<string>;
-  bindings: ReadonlyArray<Binding>;
-  prefix: string;
-}>;
 const profiles = "/srv/site/content/profiles";
 
 function keys(value: unknown, base = "", depth = 0): Array<Suggestion> {

@@ -1,7 +1,8 @@
 import { csi, normalize, parentOf } from "../../core/src/index.ts";
 import { describeFailure } from "./failure.ts";
 import type { Program, ProgramContext, Registration } from "../../kernel/src/index.ts";
-import { resolvePath, type Scope } from "./expand.ts";
+import { resolvePath } from "./expand.ts";
+import type { Scope } from "./types.ts";
 import { UsageError } from "./parser.ts";
 import type { Binding, Command, CompletionSource, Settings } from "./model.ts";
 import { home } from "./settings.ts";

@@ -1,11 +1,6 @@
+import type { Subject } from "./types.ts";
 import { messageOf, parentOf } from "../../core/src/index.ts";
 import { UsageError } from "./parser.ts";
-
-type Subject = Readonly<{
-  name: string;
-  usage: string;
-  args: ReadonlyArray<string>;
-}>;
 
 const explanations = new Map<string, (target: string, subject: Subject) => string>([
   [
