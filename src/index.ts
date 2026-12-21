@@ -1,15 +1,10 @@
-import { initSync, parse_command } from "../build/native.js";
-import image from "../build/image.json" with { type: "json" };
+import { initialize } from "../build/index.js";
+import { parse_command } from "../build/native.js";
 
 export * from "../build/index.js";
 
-let ready = false;
+export function parseCommand(...parameters: Parameters<typeof parse_command>) {
+  initialize();
 
-export function parseCommand(...args: Parameters<typeof parse_command>) {
-  if (!ready) {
-    initSync({ module: Uint8Array.fromBase64(image) });
-    ready = true;
-  }
-
-  return parse_command(...args);
+  return parse_command(...parameters);
 }
