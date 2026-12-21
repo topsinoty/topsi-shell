@@ -39,6 +39,27 @@ pub struct ParsedCommand {
     pub flags: BTreeMap<String, String>,
 }
 
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Tsify)]
+pub struct CommandResult {
+    pub code: i32,
+    pub stdout: String,
+    pub stderr: String,
+}
+
+pub fn execute(name: &str, parameters: &[String], cwd: &str) -> Result<CommandResult, String> {
+    let stdout = match name {
+        "echo" => format!("{}\n", parameters.join(" ")),
+        "pwd" if parameters.is_empty() => format!("{cwd}\n"),
+        "pwd" => return Err("Use pwd".into()),
+        _ => return Err("UNKNOWN_COMMAND".into()),
+    };
+    Ok(CommandResult {
+        code: 0,
+        stdout,
+        stderr: String::new(),
+    })
+}
+
 fn usage(spec: &CommandOptions) -> String {
     format!("Use {}", spec.usage)
 }
@@ -133,7 +154,7 @@ pub fn parse(parameters: &[String], spec: &CommandOptions) -> Result<ParsedComma
 
 #[cfg(test)]
 mod tests {
-    use super::{CommandOptions, parse};
+    use super::{CommandOptions, execute, parse};
     use std::collections::BTreeMap;
 
     fn spec() -> CommandOptions {
@@ -171,5 +192,23 @@ mod tests {
         )
         .unwrap();
         assert_eq!(parsed.parameters, vec!["-3", "0x10", "--word"]);
+    }
+
+    #[test]
+    fn executes_echo_and_pwd_without_host_policy() {
+        assert_eq!(
+            execute("echo", &["hello".into(), "world".into()], "/home/visitor")
+                .unwrap()
+                .stdout,
+            "hello world\n"
+        );
+        assert_eq!(
+            execute("pwd", &[], "/home/visitor").unwrap().stdout,
+            "/home/visitor\n"
+        );
+        assert_eq!(
+            execute("pwd", &["extra".into()], "/").unwrap_err(),
+            "Use pwd"
+        );
     }
 }
