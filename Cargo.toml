@@ -15,7 +15,6 @@ serde.workspace = true
 tsify.workspace = true
 wasm-bindgen.workspace = true
 topsi-core = { path = "../core" }
-topsi-prompt = { path = "../prompt" }
 toml = { version = "0.9", features = ["preserve_order"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 indexmap = { version = "2", features = ["serde"] }

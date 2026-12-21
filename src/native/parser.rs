@@ -121,7 +121,14 @@ fn read_piece(cursor: &mut Cursor, quoted: bool) -> Parsed<Piece> {
             cursor.position += 1;
             Ok(piece(Quoting::Quoted, escaped.unwrap_or_default()))
         }
-        _ => Ok(piece(if quoted { Quoting::Quoted } else { Quoting::Bare }, char)),
+        _ => Ok(piece(
+            if quoted {
+                Quoting::Quoted
+            } else {
+                Quoting::Bare
+            },
+            char,
+        )),
     }
 }
 

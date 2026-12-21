@@ -1,13 +1,13 @@
 use crate::commands::{describe, locate};
 use crate::line::{Editor, split_keys, suggest};
 use crate::parser::Statement;
+use crate::prompt::Prompt;
 use crate::settings::Settings;
 use crate::{Binding, Config, Effect, Message, Scope};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, VecDeque};
 use topsi_core::Package;
 use topsi_core::journal::{Journal, Outcome};
-use topsi_prompt::Prompt;
 use tsify::Tsify;
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Tsify)]

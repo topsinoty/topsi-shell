@@ -5,6 +5,7 @@ mod glob;
 mod jobs;
 mod line;
 mod parser;
+mod prompt;
 mod run;
 mod settings;
 mod shell;

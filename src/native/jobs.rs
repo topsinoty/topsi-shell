@@ -1,12 +1,12 @@
 use crate::completion::complete;
 use crate::line::Press;
+use crate::prompt::{Source, State as Facts, render};
 use crate::run::foreground;
 use crate::settings;
 use crate::shell::{Job, Key, Origin, Run, Shell};
 use crate::{Effect, Halt, Halted};
 use topsi_core::journal::{Outcome, Stop};
 use topsi_core::system::{Call, Reply};
-use topsi_prompt::{Source, State as Facts, render};
 
 pub fn now(reply: Result<Reply, Stop>) -> Halted<(f64, Option<String>)> {
     match reply {
@@ -177,12 +177,11 @@ impl Shell {
             home: scope.home(),
             status: state.status,
             duration: state.duration,
-            columns,
             env: &state.env,
             time: time.as_deref(),
             workspace: workspace.as_ref(),
         };
-        let left = render(&state.prompt.settings, &facts).left;
+        let left = render(&state.prompt.settings, &facts);
         let text = self
             .state
             .editor
