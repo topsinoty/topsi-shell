@@ -1,9 +1,9 @@
 import * as patterns from "minimatch";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { encode } from "../../core/src/index.ts";
-import { createFs } from "../../fs/src/index.ts";
-import { parseLine, expandWords } from "../src/index.ts";
+import { encode } from "@packages/core";
+import { createFs } from "@packages/fs";
+import { parseLine, expandWords } from "@packages/shell";
 
 const directory = "/home/visitor";
 

@@ -1,5 +1,5 @@
 import { workspaceSchema } from "./schema.ts";
-import { invoke, type ProgramContext } from "../../kernel/src/index.ts";
+import { invoke, type ProgramContext } from "@packages/kernel";
 import type { PromptRenderer } from "./model.ts";
 import { inHome, readSettings } from "./settings.ts";
 

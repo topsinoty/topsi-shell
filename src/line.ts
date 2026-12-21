@@ -8,8 +8,8 @@ import {
   escapeCode,
   messageOf,
   sequence,
-} from "../../core/src/index.ts";
-import type { Output } from "../../kernel/src/index.ts";
+} from "@packages/core";
+import type { Output } from "@packages/kernel";
 import type { Candidate, Shell } from "./model.ts";
 
 function isFinal(char: string) {

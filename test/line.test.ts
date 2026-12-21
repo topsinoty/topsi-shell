@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { controlKey, cursorKeys, rubout } from "../../core/src/index.ts";
-import { createLineEditor, splitKeys, type Candidate, type Shell } from "../src/index.ts";
+import { controlKey, cursorKeys, rubout } from "@packages/core";
+import { createLineEditor, splitKeys, type Candidate, type Shell } from "@packages/shell";
 
 const { up, down, left, right, forwardDelete } = cursorKeys;
 const catLine = "cat /srv/site/content/site.json";

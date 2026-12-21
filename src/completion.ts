@@ -1,8 +1,8 @@
 import type { Suggestion, Query } from "./types.ts";
 import * as z from "zod/mini";
 import type { Patterns, Binding, Candidate, CompletionSource } from "./model.ts";
-import { decode } from "../../core/src/index.ts";
-import type { ProgramContext } from "../../kernel/src/index.ts";
+import { decode } from "@packages/core";
+import type { ProgramContext } from "@packages/kernel";
 import { parseLine, wordText } from "./parser.ts";
 import { resolvePath } from "./expand.ts";
 import { builtins, locate } from "./commands.ts";

@@ -1,5 +1,5 @@
 import type { Scope, Expansion, Word } from "./types.ts";
-import { expandHome, normalize, sequence } from "../../core/src/index.ts";
+import { expandHome, normalize, sequence } from "@packages/core";
 import { UsageError, wordText } from "./parser.ts";
 
 const matching = {

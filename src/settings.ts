@@ -1,7 +1,7 @@
 import { config } from "./schema.ts";
 import { parse } from "smol-toml";
-import { decode, messageOf } from "../../core/src/index.ts";
-import type { ProgramContext } from "../../kernel/src/index.ts";
+import { decode, messageOf } from "@packages/core";
+import type { ProgramContext } from "@packages/kernel";
 import { parseLine } from "./parser.ts";
 import { resolveHome } from "./expand.ts";
 import type { Word } from "./types.ts";

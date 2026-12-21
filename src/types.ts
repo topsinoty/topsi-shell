@@ -1,7 +1,7 @@
-import type { ProgramContext, Output } from "../../kernel/src/index.ts";
+import type { ProgramContext, Output } from "@packages/kernel";
 import type { ShellOptions, Binding, Settings, Shell, Patterns } from "./model.ts";
 
-import type { FileSystem } from "../../fs/src/index.ts";
+import type { FileSystem } from "@packages/fs";
 
 export type Operator = ";" | "&&" | "||";
 

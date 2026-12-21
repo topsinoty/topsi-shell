@@ -1,6 +1,6 @@
 import type { Invocation, Statement } from "./types.ts";
-import { encode, messageOf, sequence } from "../../core/src/index.ts";
-import type { Program, ProgramContext, Registration } from "../../kernel/src/index.ts";
+import { encode, messageOf, sequence } from "@packages/core";
+import type { Program, ProgramContext, Registration } from "@packages/kernel";
 import { builtin, locate } from "./commands.ts";
 import { completeInput } from "./completion.ts";
 import { createLineEditor } from "./line.ts";

@@ -1,5 +1,5 @@
 import type { Subject } from "./types.ts";
-import { messageOf, parentOf } from "../../core/src/index.ts";
+import { messageOf, parentOf } from "@packages/core";
 import { UsageError } from "./parser.ts";
 
 const explanations = new Map<string, (target: string, subject: Subject) => string>([

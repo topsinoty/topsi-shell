@@ -1,16 +1,16 @@
 import * as patterns from "minimatch";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { encode } from "../../core/src/index.ts";
-import { createFs } from "../../fs/src/index.ts";
-import { createKernel } from "../../kernel/src/index.ts";
+import { encode } from "@packages/core";
+import { createFs } from "@packages/fs";
+import { createKernel } from "@packages/kernel";
 import {
   commandRegistration,
   shellRegistration,
   type Command,
   type Shell,
   type Binding,
-} from "../src/index.ts";
+} from "@packages/shell";
 
 const directory = "/home/visitor";
 const content = `${directory}/docs/data.json`;
