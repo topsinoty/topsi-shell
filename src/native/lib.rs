@@ -20,7 +20,7 @@ use topsi_core::paths;
 use topsi_core::system::{Call, Reply};
 use tsify::Tsify;
 
-pub use command::{CommandArguments, CommandOptions, CommandResult, ParsedCommand};
+pub use command::{CommandArguments, CommandInput, CommandOptions, CommandResult, ParsedCommand};
 pub use shell::{Shell, State};
 
 #[wasm_bindgen::prelude::wasm_bindgen]
@@ -37,13 +37,10 @@ pub fn parse_command(
 
 #[wasm_bindgen::prelude::wasm_bindgen]
 pub fn run_command(
-    name: String,
-    arguments: tsify::Ts<CommandArguments>,
-    cwd: String,
+    input: tsify::Ts<CommandInput>,
 ) -> Result<tsify::Ts<CommandResult>, wasm_bindgen::JsError> {
-    let arguments = arguments.to_rust()?;
-    let result = command::execute(&name, &arguments.parameters, &cwd)
-        .map_err(|error| wasm_bindgen::JsError::new(&error))?;
+    let input = input.to_rust()?;
+    let result = command::execute(&input).map_err(|error| wasm_bindgen::JsError::new(&error))?;
     Ok(tsify::Tsify::into_ts(&result)?)
 }
 

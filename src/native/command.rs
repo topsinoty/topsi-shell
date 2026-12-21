@@ -46,11 +46,59 @@ pub struct CommandResult {
     pub stderr: String,
 }
 
-pub fn execute(name: &str, parameters: &[String], cwd: &str) -> Result<CommandResult, String> {
-    let stdout = match name {
-        "echo" => format!("{}\n", parameters.join(" ")),
-        "pwd" if parameters.is_empty() => format!("{cwd}\n"),
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, Tsify)]
+#[tsify(hashmap_as_object)]
+pub struct CommandFile {
+    pub text: String,
+    pub size: usize,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, Tsify)]
+#[tsify(hashmap_as_object)]
+pub struct CommandInput {
+    pub name: String,
+    pub arguments: Vec<String>,
+    pub cwd: String,
+    pub flags: BTreeMap<String, String>,
+    pub files: Vec<CommandFile>,
+}
+
+pub fn execute(input: &CommandInput) -> Result<CommandResult, String> {
+    let first = input.files.first().map_or("", |file| file.text.as_str());
+    let stdout = match input.name.as_str() {
+        "echo" => format!("{}\n", input.arguments.join(" ")),
+        "pwd" if input.arguments.is_empty() => format!("{}\n", input.cwd),
         "pwd" => return Err("Use pwd".into()),
+        "cat" => input.files.iter().map(|file| file.text.as_str()).collect(),
+        "head" => {
+            let count = input
+                .flags
+                .get("-n")
+                .map_or(Ok(10), |value| integer(value))?;
+            let lines: Vec<&str> = first
+                .strip_suffix('\n')
+                .unwrap_or(first)
+                .split('\n')
+                .collect();
+            if lines.len() <= count {
+                first.into()
+            } else {
+                lines[..count]
+                    .iter()
+                    .map(|line| format!("{line}\n"))
+                    .collect()
+            }
+        }
+        "wc" => {
+            let lines = first.bytes().filter(|byte| *byte == b'\n').count();
+            if input.flags.contains_key("-l") {
+                format!("{lines}\n")
+            } else {
+                let words = first.split_whitespace().count();
+                let size = input.files.first().map_or(0, |file| file.size);
+                format!("{lines} {words} {size}\n")
+            }
+        }
         _ => return Err("UNKNOWN_COMMAND".into()),
     };
     Ok(CommandResult {
@@ -58,6 +106,16 @@ pub fn execute(name: &str, parameters: &[String], cwd: &str) -> Result<CommandRe
         stdout,
         stderr: String::new(),
     })
+}
+
+fn integer(value: &str) -> Result<usize, String> {
+    let parsed = value
+        .parse::<usize>()
+        .map_err(|_| "INVALID_INTEGER".to_string())?;
+    if parsed.to_string() != value {
+        return Err("INVALID_INTEGER".into());
+    }
+    Ok(parsed)
 }
 
 fn usage(spec: &CommandOptions) -> String {
@@ -154,7 +212,7 @@ pub fn parse(parameters: &[String], spec: &CommandOptions) -> Result<ParsedComma
 
 #[cfg(test)]
 mod tests {
-    use super::{CommandOptions, execute, parse};
+    use super::{CommandFile, CommandInput, CommandOptions, execute, parse};
     use std::collections::BTreeMap;
 
     fn spec() -> CommandOptions {
@@ -197,18 +255,71 @@ mod tests {
     #[test]
     fn executes_echo_and_pwd_without_host_policy() {
         assert_eq!(
-            execute("echo", &["hello".into(), "world".into()], "/home/visitor")
-                .unwrap()
-                .stdout,
+            execute(&CommandInput {
+                name: "echo".into(),
+                arguments: vec!["hello".into(), "world".into()],
+                cwd: "/home/visitor".into(),
+                ..CommandInput::default()
+            })
+            .unwrap()
+            .stdout,
             "hello world\n"
         );
         assert_eq!(
-            execute("pwd", &[], "/home/visitor").unwrap().stdout,
+            execute(&CommandInput {
+                name: "pwd".into(),
+                cwd: "/home/visitor".into(),
+                ..CommandInput::default()
+            })
+            .unwrap()
+            .stdout,
             "/home/visitor\n"
         );
         assert_eq!(
-            execute("pwd", &["extra".into()], "/").unwrap_err(),
+            execute(&CommandInput {
+                name: "pwd".into(),
+                arguments: vec!["extra".into()],
+                ..CommandInput::default()
+            })
+            .unwrap_err(),
             "Use pwd"
         );
+        let output = execute(&CommandInput {
+            name: "wc".into(),
+            files: vec![CommandFile {
+                text: "one two\n".into(),
+                size: 8,
+            }],
+            ..CommandInput::default()
+        })
+        .unwrap();
+        assert_eq!(output.stdout, "1 2 8\n");
+        let output = execute(&CommandInput {
+            name: "head".into(),
+            flags: BTreeMap::from([("-n".into(), "2".into())]),
+            files: vec![CommandFile {
+                text: "one\ntwo\nthree\n".into(),
+                size: 14,
+            }],
+            ..CommandInput::default()
+        })
+        .unwrap();
+        assert_eq!(output.stdout, "one\ntwo\n");
+        let output = execute(&CommandInput {
+            name: "cat".into(),
+            files: vec![
+                CommandFile {
+                    text: "one\n".into(),
+                    size: 4,
+                },
+                CommandFile {
+                    text: "two\n".into(),
+                    size: 4,
+                },
+            ],
+            ..CommandInput::default()
+        })
+        .unwrap();
+        assert_eq!(output.stdout, "one\ntwo\n");
     }
 }
