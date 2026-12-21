@@ -1,10 +1,9 @@
-import { csi, normalize, parentOf } from "@packages/core";
-import { describeFailure } from "./failure.ts";
-import type { Program, ProgramContext, Registration } from "@packages/kernel";
+import { csi, parentOf } from "@packages/core";
+import type { ProgramContext } from "@packages/kernel";
 import { resolvePath } from "./expand.ts";
 import type { Scope } from "./types.ts";
 import { UsageError } from "./parser.ts";
-import type { Binding, Command, CompletionSource, Settings } from "./model.ts";
+import type { Binding, CompletionSource, Settings } from "./model.ts";
 import { inHome } from "./settings.ts";
 
 export { escapeCode } from "@packages/core";
@@ -174,50 +173,4 @@ export async function builtin(
   }
 
   return 0;
-}
-
-export function commandProgram(command: Command): Program {
-  const { spec } = command;
-
-  return {
-    async start(context) {
-      context.ready();
-
-      try {
-        const code = await command.run(context.args, context);
-
-        context.exit(code);
-      } catch (error) {
-        context.stderr.write(
-          `${describeFailure(error, {
-            name: spec.name,
-            usage: spec.usage,
-            args: context.args,
-          })}\n`,
-        );
-
-        context.exit(error instanceof UsageError ? 2 : 1);
-      }
-    },
-    stop: () => undefined,
-  };
-}
-
-export function commandDefinition(binding: Binding, version: string): Registration {
-  return {
-    name: normalize(binding.path),
-    package: binding.package,
-    version,
-    kind: "command",
-    system: true,
-    read: ["/"],
-    ...binding.grants,
-  };
-}
-
-export function commandRegistration(binding: Binding, command: Command): Registration {
-  return {
-    ...commandDefinition(binding, "local"),
-    create: () => commandProgram(command),
-  };
 }

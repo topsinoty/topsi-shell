@@ -1,5 +1,5 @@
 import type * as minimatch from "minimatch";
-import type { Grants, ProgramContext } from "@packages/kernel";
+import type { Grants } from "@packages/kernel";
 import type { Prompt } from "@packages/prompt";
 import type { Word } from "./types.ts";
 
@@ -19,10 +19,6 @@ export type Binding = CommandSpec &
     path: string;
     graphical?: boolean;
   }>;
-export type Command = Readonly<{
-  spec: CommandSpec;
-  run: (parameters: ReadonlyArray<string>, context: ProgramContext) => Promise<number> | number;
-}>;
 export type Candidate = Readonly<{
   value: string;
   description: string;
