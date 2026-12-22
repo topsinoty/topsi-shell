@@ -28,7 +28,6 @@ pub fn builtins() -> Vec<Binding> {
             description: (*description).into(),
             package: "shell".into(),
             path: format!("builtin:{name}"),
-            graphical: false,
             flags: None,
             subcommands: None,
             sources: Some(*source)

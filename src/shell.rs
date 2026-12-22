@@ -1,4 +1,3 @@
-use crate::commands::{describe, locate};
 use crate::line::{Editor, split_keys, suggest};
 use crate::parser::Statement;
 use crate::prompt::Prompt;
@@ -166,14 +165,6 @@ impl Shell {
             Message::Bind { bindings } => {
                 state.bindings = bindings;
                 return Ok(());
-            }
-            Message::Locate { name } => {
-                let binding = locate(&name, &state.bindings, state.scope())
-                    .ok()
-                    .flatten()
-                    .map(Box::new);
-                let manual = binding.as_deref().map(describe).unwrap_or_default();
-                self.out.push(Effect::Located { binding, manual });
             }
             Message::Replied { request, reply } => {
                 if !state.journal.settle(request, Outcome::Replied(reply)) {

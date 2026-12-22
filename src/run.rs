@@ -110,14 +110,10 @@ pub fn statement(
         args: parameters.to_vec(),
         cwd: scope.cwd.into(),
         env: scope.env.clone(),
-        graphical: command.graphical,
     };
-    let Reply::Spawned { pid, ready } = journal.fetch(spawn)? else {
+    let Reply::Spawned { pid } = journal.fetch(spawn)? else {
         return Err(Halt::Failed("UNEXPECTED_REPLY".into()));
     };
-    if command.graphical {
-        return Ok(done(if ready == Some(true) { 0 } else { 1 }));
-    }
     match journal.fetch(Call::Wait { pid })? {
         Reply::Exited { code } => Ok(done(code)),
         _ => Err(Halt::Failed("UNEXPECTED_REPLY".into())),
@@ -126,15 +122,7 @@ pub fn statement(
 
 pub fn foreground(journal: &Journal) -> Option<u32> {
     journal
-        .find(|call, _| {
-            matches!(
-                call,
-                Call::Spawn {
-                    graphical: false,
-                    ..
-                }
-            )
-        })
+        .find(|call, _| matches!(call, Call::Spawn { .. }))
         .and_then(|(_, outcome)| match outcome {
             topsi_core::journal::Outcome::Replied(Reply::Spawned { pid, .. }) => Some(*pid),
             _ => None,

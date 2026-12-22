@@ -30,9 +30,6 @@ pub struct Binding {
     pub usage: String,
     pub package: String,
     pub path: String,
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    #[tsify(optional)]
-    pub graphical: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[tsify(optional, type = "Record<string, string>")]
     pub flags: Option<Table>,
@@ -137,7 +134,6 @@ pub enum Message {
     Execute { line: String },
     Complete { line: String, cursor: usize },
     Suggest { prefix: String },
-    Locate { name: String },
     Bind { bindings: Vec<Binding> },
     Replied { request: u32, reply: Reply },
     Failed { request: u32, error: String },
@@ -147,35 +143,14 @@ pub enum Message {
 #[serde(rename_all = "camelCase")]
 #[tsify(hashmap_as_object)]
 pub enum Effect {
-    Call {
-        request: u32,
-        call: Call,
-    },
-    Stdout {
-        text: String,
-    },
-    Stderr {
-        text: String,
-    },
+    Call { request: u32, call: Call },
+    Stdout { text: String },
+    Stderr { text: String },
     Ready,
-    Exit {
-        code: i32,
-    },
-    Executed {
-        status: i32,
-    },
-    Completed {
-        candidates: Vec<Candidate>,
-    },
-    Suggested {
-        line: String,
-    },
-    Located {
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        #[tsify(optional)]
-        binding: Option<Box<Binding>>,
-        manual: String,
-    },
+    Exit { code: i32 },
+    Executed { status: i32 },
+    Completed { candidates: Vec<Candidate> },
+    Suggested { line: String },
 }
 
 topsi_core::export!(Shell);
