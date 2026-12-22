@@ -2,11 +2,8 @@ use crate::commands::{builtins, locate};
 use crate::glob::matches;
 use crate::parser::{parse_line, word_text};
 use crate::{Binding, Candidate, CompletionSource, Halt, Halted, Scope};
-use serde_json::Value;
 use topsi_core::journal::{Journal, gather};
 use topsi_core::system::Kind;
-
-const PROFILES: &str = "/srv/site/content/profiles";
 
 type Suggestion = (String, String);
 
@@ -15,40 +12,6 @@ struct Query<'a> {
     bindings: &'a [Binding],
     parameters: Vec<String>,
     prefix: String,
-}
-
-fn keys(value: &Value, base: &str, depth: usize) -> Vec<Suggestion> {
-    let entries: Vec<(String, &Value)> = match value {
-        Value::Object(map) if depth <= 10 => map.iter().map(|(k, v)| (k.clone(), v)).collect(),
-        Value::Array(items) if depth <= 10 => items
-            .iter()
-            .enumerate()
-            .map(|(k, v)| (k.to_string(), v))
-            .collect(),
-        _ => return vec![],
-    };
-    entries
-        .into_iter()
-        .flat_map(|(key, item)| {
-            let path = if base.is_empty() {
-                key
-            } else {
-                format!("{base}.{key}")
-            };
-            let kind = match item {
-                Value::String(_) => "string",
-                Value::Number(_) => "number",
-                Value::Bool(_) => "boolean",
-                _ => "object",
-            };
-            let nested = keys(item, &path, depth + 1);
-            std::iter::once((path, kind.into())).chain(nested)
-        })
-        .collect()
-}
-
-fn parse(text: &str) -> Halted<Value> {
-    serde_json::from_str(text).map_err(|error| Halt::Failed(error.to_string()))
 }
 
 fn paths(journal: &mut Journal, query: &Query, source: &str) -> Halted<Vec<Suggestion>> {
@@ -73,36 +36,6 @@ fn paths(journal: &mut Journal, query: &Query, source: &str) -> Halted<Vec<Sugge
         .collect())
 }
 
-fn sections(journal: &mut Journal) -> Halted<Vec<Suggestion>> {
-    let names: Vec<String> = journal
-        .list(PROFILES)?
-        .into_iter()
-        .map(|item| item.name)
-        .collect();
-    let texts = gather(
-        names
-            .iter()
-            .map(|name| journal.text(&format!("{PROFILES}/{name}")))
-            .collect::<Vec<_>>(),
-    )?;
-    let mut values: Vec<Suggestion> = Vec::new();
-    for text in texts {
-        let sections = parse(&text)?.get("sections").cloned();
-        let Some(Value::Array(sections)) = sections else {
-            return Err(Halt::Failed("Invalid profile".into()));
-        };
-        for section in sections {
-            let Value::String(section) = section else {
-                return Err(Halt::Failed("Invalid profile".into()));
-            };
-            if !values.iter().any(|(value, _)| *value == section) {
-                values.push((section, "Section".into()));
-            }
-        }
-    }
-    Ok(values)
-}
-
 fn from_source(journal: &mut Journal, source: &str, query: &Query) -> Halted<Vec<Suggestion>> {
     match source {
         "commands" => Ok(builtins()
@@ -123,20 +56,6 @@ fn from_source(journal: &mut Journal, source: &str, query: &Query) -> Halted<Vec
                     .collect::<Vec<_>>(),
             )?;
             Ok(names.into_iter().zip(lines).collect())
-        }
-        "profiles" => Ok(journal
-            .list(PROFILES)?
-            .into_iter()
-            .filter_map(|item| item.name.strip_suffix(".json").map(String::from))
-            .map(|name| (name, "CV profile".into()))
-            .collect()),
-        "sections" => sections(journal),
-        "json-paths" => {
-            let Some(path) = query.parameters.iter().find(|item| item.ends_with(".json")) else {
-                return Ok(vec![]);
-            };
-            let text = journal.text(&query.scope.resolve(path)?)?;
-            Ok(keys(&parse(&text)?, "", 0))
         }
         _ => paths(journal, query, source),
     }
