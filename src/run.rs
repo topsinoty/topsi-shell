@@ -82,7 +82,7 @@ pub fn statement(
         .map(|first| word_text(first, scope.env))
         .unwrap_or_default();
     let words = match settings.aliases.get(&name) {
-        Some(alias) => [alias.as_slice(), &step.words[1..]].concat(),
+        Some(alias) => [alias.as_slice(), step.words.get(1..).unwrap_or_default()].concat(),
         None => step.words.clone(),
     };
     let expanded = expand_words(journal, &words, scope)?;

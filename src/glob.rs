@@ -55,9 +55,9 @@ fn tokens(pattern: &str) -> Vec<Token> {
         result.push(match char {
             '*' => Token::Star,
             '?' => Token::One,
-            '\\' if index < chars.len() => {
+            '\\' if let Some(&escaped) = chars.get(index) => {
                 index += 1;
-                Token::Literal(chars[index - 1])
+                Token::Literal(escaped)
             }
             '[' => match class(&chars, index - 1) {
                 Some((token, next)) => {
@@ -88,7 +88,9 @@ fn accepts(token: &Token, char: char) -> bool {
 fn walk(tokens: &[Token], name: &[char]) -> bool {
     match tokens.split_first() {
         None => name.is_empty(),
-        Some((Token::Star, rest)) => (0..=name.len()).any(|skip| walk(rest, &name[skip..])),
+        Some((Token::Star, rest)) => {
+            (0..=name.len()).any(|skip| name.get(skip..).is_some_and(|tail| walk(rest, tail)))
+        }
         Some((token, rest)) => name
             .split_first()
             .is_some_and(|(char, tail)| accepts(token, *char) && walk(rest, tail)),

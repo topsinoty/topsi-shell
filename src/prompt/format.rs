@@ -24,7 +24,13 @@ fn directory(state: &State, length: usize) -> String {
     };
     let parts: Vec<&str> = path.split('/').collect();
     if length > 0 && parts.len() > length {
-        format!("…/{}", parts[parts.len() - length..].join("/"))
+        format!(
+            "…/{}",
+            parts
+                .get(parts.len() - length..)
+                .unwrap_or_default()
+                .join("/")
+        )
     } else {
         path
     }

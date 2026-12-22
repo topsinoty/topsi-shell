@@ -27,19 +27,20 @@ pub enum Press {
 pub fn split_keys(data: &str) -> Vec<String> {
     let chars: Vec<char> = data.chars().collect();
     let mut result = Vec::new();
-    let mut index = 0;
-    while index < chars.len() {
-        let sequence = chars[index] == ESCAPE && matches!(chars.get(index + 1), Some('[' | 'O'));
-        let mut end = index + 1;
-        if sequence {
-            end = index + 2;
-            while end < chars.len() && !('@'..='~').contains(&chars[end]) {
-                end += 1;
+    let mut rest = chars.as_slice();
+    while let Some((&first, tail)) = rest.split_first() {
+        let length = match tail.split_first() {
+            Some(('[' | 'O', body)) if first == ESCAPE => {
+                2 + body
+                    .iter()
+                    .position(|char| ('@'..='~').contains(char))
+                    .map_or(body.len(), |end| end + 1)
             }
-            end = (end + 1).min(chars.len());
-        }
-        result.push(chars[index..end].iter().collect());
-        index = end;
+            _ => 1,
+        };
+        let (key, remaining) = rest.split_at_checked(length).unwrap_or((rest, &[]));
+        result.push(key.iter().collect());
+        rest = remaining;
     }
     result
 }
@@ -64,13 +65,14 @@ fn printable(value: &str) -> bool {
 
 fn common_prefix(values: &[Vec<char>]) -> usize {
     let first = values.first().map_or(&[][..], Vec::as_slice);
-    let mut length = first.len();
-    for value in values {
-        while !value.starts_with(&first[..length]) {
-            length -= 1;
-        }
-    }
-    length
+    values.iter().fold(first.len(), |length, value| {
+        first
+            .iter()
+            .zip(value)
+            .take(length)
+            .take_while(|(left, right)| left == right)
+            .count()
+    })
 }
 
 impl Editor {
@@ -99,7 +101,8 @@ impl Editor {
     fn erase(&mut self, start: usize, end: usize) {
         let chars = self.chars();
         let (start, end) = (start.min(chars.len()), end.min(chars.len()));
-        self.replace(chars[..start].iter().chain(&chars[end..]).copied(), start);
+        let kept = chars.iter().take(start).chain(chars.iter().skip(end));
+        self.replace(kept.copied(), start);
     }
 
     pub fn suggestion(&self, history: &[String]) -> String {
@@ -151,7 +154,7 @@ impl Editor {
         }
         self.browse = usize::try_from(next).ok();
         let line = match self.browse {
-            Some(index) => history[history.len() - 1 - index].clone(),
+            Some(index) => history.iter().rev().nth(index).cloned().unwrap_or_default(),
             None => self.draft.clone(),
         };
         let cursor = line.chars().count();
@@ -168,9 +171,9 @@ impl Editor {
         let start = candidate.start.min(chars.len());
         let added: Vec<char> = candidate.value.chars().chain(tail.chars()).collect();
         let cursor = start + added.len();
-        let rest = chars[self.cursor.min(chars.len())..].iter().copied();
+        let rest = chars.iter().skip(self.cursor).copied();
         self.replace(
-            chars[..start].iter().copied().chain(added).chain(rest),
+            chars.iter().take(start).copied().chain(added).chain(rest),
             cursor,
         );
     }
@@ -190,7 +193,13 @@ impl Editor {
         let prefix = common_prefix(&values);
         let current = self.cursor.saturating_sub(first.start);
         if prefix > current {
-            let added: String = values[0][current..prefix].iter().collect();
+            let added: String = values
+                .first()
+                .into_iter()
+                .flatten()
+                .skip(current)
+                .take(prefix - current)
+                .collect();
             self.insert(&added);
             return String::new();
         }

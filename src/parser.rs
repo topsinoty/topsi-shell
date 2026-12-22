@@ -52,10 +52,6 @@ impl Cursor {
     fn at(&self, index: usize) -> Option<char> {
         self.line.get(index).copied()
     }
-
-    fn more(&self) -> bool {
-        self.position < self.line.len()
-    }
 }
 
 fn piece(kind: Quoting, value: impl Into<String>) -> Piece {
@@ -80,7 +76,10 @@ fn variable_name(cursor: &mut Cursor) -> String {
             cursor.position += 1;
         }
     }
-    cursor.line[start..cursor.position.min(cursor.line.len())]
+    cursor
+        .line
+        .get(start..cursor.position.min(cursor.line.len()))
+        .unwrap_or_default()
         .iter()
         .collect()
 }
@@ -135,9 +134,9 @@ fn read_piece(cursor: &mut Cursor, quoted: bool) -> Parsed<Piece> {
 fn quoted_parts(cursor: &mut Cursor, quote: char) -> Parsed<Vec<Piece>> {
     let mut pieces = Vec::new();
     cursor.position += 1;
-    while cursor.more() && cursor.at(cursor.position) != Some(quote) {
+    while let Some(char) = cursor.at(cursor.position).filter(|char| *char != quote) {
         if quote == '\'' {
-            pieces.push(piece(Quoting::Quoted, cursor.line[cursor.position]));
+            pieces.push(piece(Quoting::Quoted, char));
             cursor.position += 1;
         } else {
             pieces.push(read_piece(cursor, true)?);
