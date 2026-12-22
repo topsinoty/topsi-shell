@@ -65,10 +65,6 @@ fn builtin(
             ..done(0)
         }),
         "exit" => changed(Change::Exit),
-        "logout" => {
-            journal.fetch(Call::Logout)?;
-            Ok(done(0))
-        }
         _ => usage("Type help for available commands."),
     }
 }

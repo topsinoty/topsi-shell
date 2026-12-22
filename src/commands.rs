@@ -1,7 +1,7 @@
 use crate::{Binding, CompletionSource, Halted, Scope, usage};
 use topsi_core::paths::parent;
 
-const BUILTINS: [(&str, &str, &str, &str); 6] = [
+const BUILTINS: [(&str, &str, &str, &str); 5] = [
     ("cd", "cd [folder]", "Change directory", "dirs"),
     ("clear", "clear", "Clear the terminal", ""),
     (
@@ -17,7 +17,6 @@ const BUILTINS: [(&str, &str, &str, &str); 6] = [
         "commands",
     ),
     ("exit", "exit", "Close this shell", ""),
-    ("logout", "logout", "Leave the desktop", ""),
 ];
 
 pub fn builtins() -> Vec<Binding> {
