@@ -138,6 +138,7 @@ pub enum Message {
     Complete { line: String, cursor: usize },
     Suggest { prefix: String },
     Locate { name: String },
+    Bind { bindings: Vec<Binding> },
     Replied { request: u32, reply: Reply },
     Failed { request: u32, error: String },
 }

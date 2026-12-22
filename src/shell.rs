@@ -163,6 +163,9 @@ impl Shell {
                 let line = suggest(&state.settings.history, &prefix);
                 self.out.push(Effect::Suggested { line });
             }
+            Message::Bind { bindings } => {
+                state.bindings = bindings;
+            }
             Message::Locate { name } => {
                 let binding = locate(&name, &state.bindings, state.scope())
                     .ok()
