@@ -20,7 +20,7 @@ use topsi_core::paths;
 use topsi_core::system::{Call, Reply};
 use tsify::Tsify;
 
-pub use command::{CommandArguments, CommandOptions, CommandResult, ParsedCommand};
+pub use command::{CommandArguments, CommandOptions, ParsedCommand};
 pub use shell::{Shell, State};
 
 #[wasm_bindgen::prelude::wasm_bindgen]
@@ -33,18 +33,6 @@ pub fn parse_command(
     let parsed = command::parse(&arguments.parameters, &options)
         .map_err(|error| wasm_bindgen::JsError::new(&error))?;
     Ok(tsify::Tsify::into_ts(&parsed)?)
-}
-
-#[wasm_bindgen::prelude::wasm_bindgen]
-pub fn run_command(
-    name: String,
-    arguments: tsify::Ts<CommandArguments>,
-    cwd: String,
-) -> Result<tsify::Ts<CommandResult>, wasm_bindgen::JsError> {
-    let arguments = arguments.to_rust()?;
-    let result = command::execute(&name, &arguments.parameters, &cwd)
-        .map_err(|error| wasm_bindgen::JsError::new(&error))?;
-    Ok(tsify::Tsify::into_ts(&result)?)
 }
 
 type Table = IndexMap<String, String>;
