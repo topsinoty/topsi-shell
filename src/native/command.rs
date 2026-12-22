@@ -46,59 +46,11 @@ pub struct CommandResult {
     pub stderr: String,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, Tsify)]
-#[tsify(hashmap_as_object)]
-pub struct CommandFile {
-    pub text: String,
-    pub size: usize,
-}
-
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, Tsify)]
-#[tsify(hashmap_as_object)]
-pub struct CommandInput {
-    pub name: String,
-    pub arguments: Vec<String>,
-    pub cwd: String,
-    pub flags: BTreeMap<String, String>,
-    pub files: Vec<CommandFile>,
-}
-
-pub fn execute(input: &CommandInput) -> Result<CommandResult, String> {
-    let first = input.files.first().map_or("", |file| file.text.as_str());
-    let stdout = match input.name.as_str() {
-        "echo" => format!("{}\n", input.arguments.join(" ")),
-        "pwd" if input.arguments.is_empty() => format!("{}\n", input.cwd),
+pub fn execute(name: &str, parameters: &[String], cwd: &str) -> Result<CommandResult, String> {
+    let stdout = match name {
+        "echo" => format!("{}\n", parameters.join(" ")),
+        "pwd" if parameters.is_empty() => format!("{cwd}\n"),
         "pwd" => return Err("Use pwd".into()),
-        "cat" => input.files.iter().map(|file| file.text.as_str()).collect(),
-        "head" => {
-            let count = input
-                .flags
-                .get("-n")
-                .map_or(Ok(10), |value| integer(value))?;
-            let lines: Vec<&str> = first
-                .strip_suffix('\n')
-                .unwrap_or(first)
-                .split('\n')
-                .collect();
-            if lines.len() <= count {
-                first.into()
-            } else {
-                lines[..count]
-                    .iter()
-                    .map(|line| format!("{line}\n"))
-                    .collect()
-            }
-        }
-        "wc" => {
-            let lines = first.bytes().filter(|byte| *byte == b'\n').count();
-            if input.flags.contains_key("-l") {
-                format!("{lines}\n")
-            } else {
-                let words = first.split_whitespace().count();
-                let size = input.files.first().map_or(0, |file| file.size);
-                format!("{lines} {words} {size}\n")
-            }
-        }
         _ => return Err("UNKNOWN_COMMAND".into()),
     };
     Ok(CommandResult {
@@ -106,16 +58,6 @@ pub fn execute(input: &CommandInput) -> Result<CommandResult, String> {
         stdout,
         stderr: String::new(),
     })
-}
-
-fn integer(value: &str) -> Result<usize, String> {
-    let parsed = value
-        .parse::<usize>()
-        .map_err(|_| "INVALID_INTEGER".to_string())?;
-    if parsed.to_string() != value {
-        return Err("INVALID_INTEGER".into());
-    }
-    Ok(parsed)
 }
 
 fn usage(spec: &CommandOptions) -> String {
@@ -211,4 +153,62 @@ pub fn parse(parameters: &[String], spec: &CommandOptions) -> Result<ParsedComma
 }
 
 #[cfg(test)]
-mod tests;
+mod tests {
+    use super::{CommandOptions, execute, parse};
+    use std::collections::BTreeMap;
+
+    fn spec() -> CommandOptions {
+        CommandOptions {
+            usage: "tool [options] file".into(),
+            count: Some((1, 4)),
+            flags: Some(BTreeMap::from([
+                ("-a".into(), "A".into()),
+                ("--base".into(), "Base".into()),
+            ])),
+            subcommands: None,
+            values: Some(vec!["--base".into()]),
+            exclusive: Some(vec!["-a".into(), "--base".into()]),
+            literal: false,
+        }
+    }
+
+    #[test]
+    fn parses_short_groups_and_long_values() {
+        let parsed = parse(
+            &["-a".into(), "--base".into(), "7".into(), "file".into()],
+            &spec(),
+        );
+        assert_eq!(parsed.unwrap_err(), "Use tool [options] file");
+        let parsed = parse(&["--base".into(), "7".into(), "file".into()], &spec()).unwrap();
+        assert_eq!(parsed.parameters, vec!["file"]);
+        assert_eq!(parsed.flags["--base"], "7");
+    }
+
+    #[test]
+    fn keeps_numbers_and_delimited_words_positional() {
+        let parsed = parse(
+            &["-3".into(), "0x10".into(), "--".into(), "--word".into()],
+            &spec(),
+        )
+        .unwrap();
+        assert_eq!(parsed.parameters, vec!["-3", "0x10", "--word"]);
+    }
+
+    #[test]
+    fn executes_echo_and_pwd_without_host_policy() {
+        assert_eq!(
+            execute("echo", &["hello".into(), "world".into()], "/home/visitor")
+                .unwrap()
+                .stdout,
+            "hello world\n"
+        );
+        assert_eq!(
+            execute("pwd", &[], "/home/visitor").unwrap().stdout,
+            "/home/visitor\n"
+        );
+        assert_eq!(
+            execute("pwd", &["extra".into()], "/").unwrap_err(),
+            "Use pwd"
+        );
+    }
+}
