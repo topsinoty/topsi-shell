@@ -1,4 +1,3 @@
-mod command;
 mod commands;
 mod completion;
 mod expand;
@@ -20,20 +19,7 @@ use topsi_core::paths;
 use topsi_core::system::{Call, Reply};
 use tsify::Tsify;
 
-pub use command::{CommandArguments, CommandOptions, ParsedCommand};
 pub use shell::{Shell, State};
-
-#[wasm_bindgen::prelude::wasm_bindgen]
-pub fn parse_command(
-    options: tsify::Ts<CommandOptions>,
-    arguments: tsify::Ts<CommandArguments>,
-) -> Result<tsify::Ts<ParsedCommand>, wasm_bindgen::JsError> {
-    let options = options.to_rust()?;
-    let arguments = arguments.to_rust()?;
-    let parsed = command::parse(&arguments.parameters, &options)
-        .map_err(|error| wasm_bindgen::JsError::new(&error))?;
-    Ok(tsify::Tsify::into_ts(&parsed)?)
-}
 
 type Table = IndexMap<String, String>;
 
