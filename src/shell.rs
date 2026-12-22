@@ -165,6 +165,7 @@ impl Shell {
             }
             Message::Bind { bindings } => {
                 state.bindings = bindings;
+                return Ok(());
             }
             Message::Locate { name } => {
                 let binding = locate(&name, &state.bindings, state.scope())
