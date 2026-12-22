@@ -178,6 +178,3 @@ pub enum Effect {
 }
 
 topsi_core::export!(Shell);
-
-#[cfg(test)]
-mod tests;

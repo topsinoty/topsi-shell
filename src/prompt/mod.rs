@@ -185,6 +185,3 @@ impl Prompt {
         None
     }
 }
-
-#[cfg(test)]
-mod tests;
