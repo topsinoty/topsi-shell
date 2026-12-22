@@ -192,7 +192,7 @@ fn operator(cursor: &mut Cursor) -> Parsed<Operator> {
         Some(';') => Ok(Operator::Then),
         Some('|') => Err("Pipes are not supported. Use grep -c or grep -l.".into()),
         Some('&') => Err("Background jobs are unavailable. Open a second terminal.".into()),
-        _ => Err("Redirection is unavailable. Use open to edit a file.".into()),
+        _ => Err("Redirection is unavailable.".into()),
     }
 }
 
