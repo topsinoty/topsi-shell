@@ -1,7 +1,5 @@
 id = 'shell'
-version = '0.9.4'
-stub = false
-license = 'MIT'
+version = '0.9.5'
 format = 'js-module'
 entry = 'build/index.js'
 provides = ['shell@1', 'command@1']
