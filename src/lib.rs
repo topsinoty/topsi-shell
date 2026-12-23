@@ -1,3 +1,4 @@
+mod boundary;
 mod commands;
 mod completion;
 mod expand;
@@ -7,6 +8,7 @@ mod line;
 mod parser;
 mod prompt;
 mod run;
+mod saved;
 mod settings;
 mod shell;
 mod stages;
@@ -17,13 +19,12 @@ use std::collections::BTreeMap;
 use topsi_core::journal::{Stop, Waiting};
 use topsi_core::paths;
 use topsi_core::system::{Call, Reply};
-use tsify::Tsify;
 
 pub use shell::{Shell, State};
 
 type Table = IndexMap<String, String>;
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Binding {
     pub name: String,
     pub description: String,
@@ -31,24 +32,21 @@ pub struct Binding {
     pub package: String,
     pub path: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[tsify(optional, type = "Record<string, string>")]
     pub flags: Option<Table>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[tsify(optional, type = "Record<string, string>")]
     pub subcommands: Option<Table>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    #[tsify(optional)]
     pub sources: Vec<String>,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Candidate {
     pub value: String,
     pub description: String,
     pub start: usize,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CompletionSource {
     pub command: String,
@@ -110,21 +108,18 @@ impl Scope<'_> {
     }
 }
 
-#[derive(Serialize, Deserialize, Tsify)]
-#[tsify(hashmap_as_object)]
+#[derive(Serialize, Deserialize)]
 pub struct Config {
     pub cwd: String,
     pub env: BTreeMap<String, String>,
     #[serde(default)]
-    #[tsify(optional)]
     pub args: Vec<String>,
     pub bindings: Vec<Binding>,
     #[serde(default)]
-    #[tsify(optional)]
     pub interactive: bool,
 }
 
-#[derive(Serialize, Deserialize, Tsify)]
+#[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Message {
     Start,
@@ -139,9 +134,8 @@ pub enum Message {
     Failed { request: u32, error: String },
 }
 
-#[derive(Debug, PartialEq, Serialize, Deserialize, Tsify)]
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-#[tsify(hashmap_as_object)]
 pub enum Effect {
     Call { request: u32, call: Call },
     Stdout { text: String },
@@ -153,4 +147,17 @@ pub enum Effect {
     Suggested { line: String },
 }
 
-topsi_core::export!(Shell);
+wit_bindgen::generate!({
+    path: ["../../os/share/interfaces/core@1.wit", "../../os/share/interfaces/shell@1.wit"],
+    world: "topsi:shell/interpreter",
+    with: { "topsi:core/types@1.0.0": topsi_core::wit::types },
+    generate_all,
+});
+
+mod wit {
+    pub use crate::exports::topsi::shell::shell::*;
+}
+
+pub use boundary::Interpreter;
+
+topsi_core::component!(Interpreter, exports::topsi::shell::shell);

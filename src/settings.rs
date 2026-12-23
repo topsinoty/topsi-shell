@@ -4,14 +4,12 @@ use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use topsi_core::journal::{Journal, gather};
-use tsify::Tsify;
 
 pub const HISTORY: &str = "~/.history";
 pub const HISTORY_LIMIT: usize = 500;
 
-#[derive(Clone, Debug, Default, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-#[tsify(hashmap_as_object)]
 pub struct Settings {
     pub aliases: BTreeMap<String, Vec<Word>>,
     pub history: Vec<String>,

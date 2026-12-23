@@ -7,9 +7,8 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, VecDeque};
 use topsi_core::Package;
 use topsi_core::journal::{Journal, Outcome};
-use tsify::Tsify;
 
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Origin {
     Editor,
@@ -17,7 +16,7 @@ pub enum Origin {
     Args,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Stage {
     Begin,
@@ -25,7 +24,7 @@ pub enum Stage {
     End,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Run {
     pub line: String,
     pub origin: Origin,
@@ -52,7 +51,7 @@ impl Run {
     }
 }
 
-#[derive(Clone, Debug, Default, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Job {
     #[default]
@@ -67,15 +66,14 @@ pub enum Job {
     Run(Run),
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Key {
     Data(String),
     Cancel,
 }
 
-#[derive(Clone, Serialize, Deserialize, Tsify)]
-#[tsify(hashmap_as_object)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct State {
     pub cwd: String,
     pub env: BTreeMap<String, String>,

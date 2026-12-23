@@ -3,11 +3,10 @@ mod format;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use topsi_core::system::Workspace;
-use tsify::Tsify;
 
 pub use format::render;
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum Setting {
     Flag(bool),
@@ -17,7 +16,7 @@ pub enum Setting {
 
 pub type Settings = BTreeMap<String, Setting>;
 
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Source {
     pub path: String,
     pub text: String,
@@ -153,10 +152,8 @@ fn merge(settings: &mut Settings, file: &Source) -> Result<(), String> {
     Ok(())
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
-#[tsify(hashmap_as_object)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Prompt {
-    #[tsify(type = "Record<string, Setting>")]
     pub settings: Settings,
     pub warning: String,
 }

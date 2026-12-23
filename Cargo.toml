@@ -7,14 +7,22 @@ publish = false
 path = "src/lib.rs"
 crate-type = ["cdylib", "rlib"]
 
-[lints]
-workspace = true
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "deny"
+todo = "deny"
+unimplemented = "deny"
+unreachable = "deny"
 
 [dependencies]
 serde.workspace = true
-tsify.workspace = true
-wasm-bindgen.workspace = true
-topsi-core = { path = "../core" }
+topsi-core = { path = "../core", default-features = false, features = ["component"] }
+wit-bindgen = "0.64"
 toml = "0.9"
 indexmap = { version = "2", features = ["serde"] }
 serde_bytes = "0.11"
+
+[dev-dependencies]
+serde_json = "1"

@@ -3,16 +3,14 @@ use serde::{Deserialize, Serialize};
 use topsi_core::terminal::{
     DOWN, END, ESCAPE, FORWARD_DELETE, HOME, LEFT, RIGHT, RUBOUT, UP, control_key,
 };
-use tsify::Tsify;
 
 pub const CLEAR: &str = "\u{1b}[2J\u{1b}[H";
 
-#[derive(Clone, Debug, Default, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Editor {
     pub line: String,
     pub cursor: usize,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[tsify(optional)]
     pub browse: Option<usize>,
     pub draft: String,
     pub prompt: String,
