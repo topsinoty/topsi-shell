@@ -1,7 +1,6 @@
 id = 'shell'
 version = '0.11.0'
 format = 'component'
-entry = 'build/package.wasm'
 provides = ['shell@1', 'command@1']
 requires = ['core@1']
 uses = ['workspace@1']
