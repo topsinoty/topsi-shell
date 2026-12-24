@@ -127,8 +127,6 @@ impl Shell {
         }
         let env = &mut self.state.env;
         env.insert("PWD".into(), self.state.cwd.clone());
-        env.entry("PATH".into())
-            .or_insert_with(|| "/bin:~/.local/bin".into());
         env.entry("PS1".into()).or_insert_with(|| "\\w $ ".into());
         self.out.push(Effect::Ready);
         let job = match self.state.args.first() {
