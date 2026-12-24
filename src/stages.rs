@@ -43,9 +43,9 @@ impl Shell {
         let save = remember && settings.save_history;
         let (clock, saved) = self.with_journal(|journal, state| {
             let clock = now(journal.fetch(Call::Clock));
-            let path = state.scope().expand_home(HISTORY);
+            let path = state.scope().place("STATE_DIR", HISTORY).filter(|_| save);
             let bytes = ByteBuf::from(history.join("\n").into_bytes());
-            let saved = save.then(|| journal.answer(Call::Write { path, bytes }));
+            let saved = path.map(|path| journal.answer(Call::Write { path, bytes }));
             (clock, saved)
         });
         if saved == Some(Err(Stop::Missing)) {

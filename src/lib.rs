@@ -97,6 +97,10 @@ impl Scope<'_> {
         self.env.get("HOME").map_or("/", String::as_str)
     }
 
+    pub fn place(&self, name: &str, file: &str) -> Option<String> {
+        self.env.get(name).map(|folder| format!("{folder}/{file}"))
+    }
+
     pub fn expand_home(&self, path: &str) -> String {
         paths::expand_home(path, self.home())
     }

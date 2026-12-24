@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use topsi_core::journal::{Journal, gather};
 
-pub const HISTORY: &str = "~/.history";
+pub const HISTORY: &str = "history";
 pub const HISTORY_LIMIT: usize = 500;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -36,10 +36,9 @@ pub struct Loaded {
 }
 
 pub fn sources(journal: &mut Journal, scope: Scope, name: &str) -> Halted<Vec<(String, String)>> {
-    let paths = [
-        format!("/etc/{name}.toml"),
-        scope.expand_home(&format!("~/.config/{name}.toml")),
-    ];
+    let paths: Vec<String> = std::iter::once(format!("/etc/{name}.toml"))
+        .chain(scope.place("CONFIG_DIR", &format!("{name}.toml")))
+        .collect();
     let texts = gather(
         paths
             .iter()
@@ -88,10 +87,11 @@ pub fn load(journal: &mut Journal, scope: Scope) -> Halted<Loaded> {
             }
         }
     }
-    if loaded.settings.save_history {
-        let history = journal
-            .optional_text(&scope.expand_home(HISTORY))?
-            .unwrap_or_default();
+    if let Some(path) = scope
+        .place("STATE_DIR", HISTORY)
+        .filter(|_| loaded.settings.save_history)
+    {
+        let history = journal.optional_text(&path)?.unwrap_or_default();
         let lines: Vec<String> = history
             .split('\n')
             .filter(|line| !line.is_empty())
