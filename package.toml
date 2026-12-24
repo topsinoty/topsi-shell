@@ -1,5 +1,5 @@
 id = 'shell'
-version = '0.11.0'
+version = '0.12.0'
 format = 'component'
 provides = ['shell@1', 'command@1']
 requires = ['core@1']
