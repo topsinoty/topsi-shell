@@ -13,7 +13,6 @@ pub fn binding(value: wit::Binding) -> Binding {
         usage: value.usage,
         package: value.package,
         path: value.path,
-        flags: value.flags.map(|pairs| pairs.into_iter().collect()),
         subcommands: value.subcommands.map(|pairs| pairs.into_iter().collect()),
         sources: value.sources,
     }
@@ -26,7 +25,6 @@ pub fn bound(value: Binding) -> wit::Binding {
         usage: value.usage,
         package: value.package,
         path: value.path,
-        flags: value.flags.map(|table| table.into_iter().collect()),
         subcommands: value.subcommands.map(|table| table.into_iter().collect()),
         sources: value.sources,
     }

@@ -62,14 +62,8 @@ fn from_source(journal: &mut Journal, source: &str, query: &Query) -> Halted<Vec
 }
 
 fn fixed(binding: &Binding, query: &Query) -> Vec<Suggestion> {
-    let flag = query.prefix.starts_with('-');
-    let options = if flag {
-        &binding.flags
-    } else {
-        &binding.subcommands
-    };
-    match options {
-        Some(options) if flag || query.parameters.is_empty() => options
+    match &binding.subcommands {
+        Some(options) if query.parameters.is_empty() => options
             .iter()
             .map(|(value, description)| (value.clone(), description.clone()))
             .collect(),

@@ -28,7 +28,6 @@ pub fn builtins() -> Vec<Binding> {
             description: (*description).into(),
             package: "shell".into(),
             path: format!("builtin:{name}"),
-            flags: None,
             subcommands: None,
             sources: Some(*source)
                 .filter(|s| !s.is_empty())
@@ -65,8 +64,7 @@ pub fn locate(command: &str, bindings: &[Binding], scope: Scope) -> Halted<Optio
 }
 
 pub fn describe(binding: &Binding) -> String {
-    let mut options = binding.subcommands.clone().unwrap_or_default();
-    options.extend(binding.flags.clone().unwrap_or_default());
+    let options = binding.subcommands.clone().unwrap_or_default();
     let head = [
         binding.usage.clone(),
         binding.description.clone(),
