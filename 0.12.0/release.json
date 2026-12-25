@@ -1,0 +1,20 @@
+{
+  "commands": [
+    "sh"
+  ],
+  "format": "component",
+  "id": "shell",
+  "memory": "8MB",
+  "provides": [
+    "shell@1",
+    "command@1"
+  ],
+  "requires": [
+    "core@1"
+  ],
+  "uses": [
+    "workspace@1"
+  ],
+  "version": "0.12.0",
+  "wasm": "https://topsinoty.github.io/topsi-shell/0.12.0/package.wasm"
+}
