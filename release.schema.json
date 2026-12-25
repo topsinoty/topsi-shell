@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Release",
+  "type": "object",
+  "properties": {
+    "commands": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "format": {
+      "$ref": "#/$defs/PackageFormat"
+    },
+    "id": {
+      "type": "string"
+    },
+    "memory": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "provides": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "read": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "requires": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "uses": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "version": {
+      "type": "string"
+    },
+    "wasm": {
+      "type": "string"
+    },
+    "write": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "version",
+    "format",
+    "provides",
+    "wasm"
+  ],
+  "$defs": {
+    "PackageFormat": {
+      "type": "string",
+      "enum": [
+        "component"
+      ]
+    }
+  }
+}

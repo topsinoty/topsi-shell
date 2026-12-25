@@ -1,0 +1,140 @@
+/// Parse commands and offer completions
+package topsi:shell@1.0.0;
+
+interface shell {
+  use topsi:core/types@1.0.0.{call, reply, journal};
+
+  record binding {
+    name: string,
+    description: string,
+    usage: string,
+    %package: string,
+    path: string,
+    subcommands: option<list<tuple<string, string>>>,
+    sources: list<string>,
+  }
+
+  record candidate { value: string, description: string, start: u32 }
+
+  record completion-source { command: string, source: string, description: string }
+
+  record config {
+    cwd: string,
+    env: list<tuple<string, string>>,
+    args: list<string>,
+    bindings: list<binding>,
+    interactive: bool,
+  }
+
+  record editor { line: string, cursor: u32, browse: option<u32>, draft: string, prompt: string }
+
+  enum operator { then, and, or }
+
+  enum quoting { bare, quoted, variable }
+
+  record piece { kind: quoting, value: string }
+
+  record word { start: u32, pieces: list<piece> }
+
+  record statement { after: operator, words: list<word> }
+
+  variant setting { flag(bool), number(u64), text(string) }
+
+  record prompt { settings: list<tuple<string, setting>>, warning: string }
+
+  record settings {
+    aliases: list<tuple<string, list<word>>>,
+    history: list<string>,
+    completions: list<completion-source>,
+    save-history: bool,
+  }
+
+  enum origin { editor, caller, args }
+
+  enum stage { begin, statement, end }
+
+  record run {
+    line: string,
+    origin: origin,
+    statements: list<statement>,
+    index: u32,
+    stage: stage,
+    started: f64,
+    aborted: bool,
+    killed: bool,
+  }
+
+  record complete { line: string, cursor: u32, origin: origin }
+
+  variant job { idle, load, prompt, complete(complete), run(run) }
+
+  variant key { data(string), cancel }
+
+  record state {
+    cwd: string,
+    env: list<tuple<string, string>>,
+    args: list<string>,
+    bindings: list<binding>,
+    interactive: bool,
+    settings: settings,
+    prompt: prompt,
+    status: s32,
+    duration: f64,
+    editor: editor,
+    queue: list<key>,
+    job: job,
+    journal: journal,
+    exited: bool,
+  }
+
+  record size { columns: u32, rows: u32 }
+
+  record cursor { line: string, cursor: u32 }
+
+  record replied { request: u32, reply: reply }
+
+  record failed { request: u32, error: string }
+
+  variant message {
+    start,
+    data(string),
+    interrupt,
+    resize(size),
+    execute(string),
+    complete(cursor),
+    suggest(string),
+    bind(list<binding>),
+    replied(replied),
+    failed(failed),
+  }
+
+  record request { request: u32, call: call }
+
+  variant effect {
+    call(request),
+    stdout(string),
+    stderr(string),
+    ready,
+    exit(s32),
+    executed(s32),
+    completed(list<candidate>),
+    suggested(string),
+  }
+
+  resource instance {
+    create: static func(config: config) -> result<instance, string>;
+    restore: static func(state: state) -> result<instance, string>;
+    step: func(message: message) -> result<list<effect>, string>;
+    save: func() -> state;
+  }
+}
+
+world interpreter {
+  export shell;
+}
+
+interface service {
+  execute: func();
+  complete: func();
+  interrupt: func();
+}

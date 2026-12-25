@@ -17,8 +17,8 @@ unimplemented = "deny"
 unreachable = "deny"
 
 [dependencies]
-serde.workspace = true
-topsi-core = { path = "../core", default-features = false, features = ["component"] }
+serde = { version = "1", features = ["derive"] }
+topsi-core = { git = "https://github.com/topsinoty/portfolio", rev = "d9584068b17b68bc030d655b0187eb5b8b6a6329", default-features = false, features = ["component"] }
 wit-bindgen = "0.64"
 toml = "0.9"
 indexmap = { version = "2", features = ["serde"] }
@@ -26,3 +26,11 @@ serde_bytes = "0.11"
 
 [dev-dependencies]
 serde_json = "1"
+
+[workspace]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"

@@ -1,0 +1,183 @@
+/// Byte, path and integrity primitives
+package topsi:core@1.0.0;
+
+interface types {
+  enum kind { directory, file }
+
+  enum backend { memory, http, opfs, indexeddb }
+
+  enum fault { hung, memory, crash }
+
+  enum access { open, system, declared, ask }
+
+  variant profiles { all, only(list<string>) }
+
+  record file-info { %type: kind, size: u32 }
+
+  record directory-entry { name: string, %type: kind, size: u32 }
+
+  record fs-status {
+    backend: backend,
+    revision: u32,
+    read-only: bool,
+    reason: option<string>,
+    error: option<string>,
+    free-bytes: option<f64>,
+    label: option<string>,
+  }
+
+  record workspace { base-release: string, changes: u32, backend: backend }
+
+  record write { path: string, value: list<u8> }
+
+  variant change { write(write), mkdir(string), remove(string) }
+
+  record rename { path: string, to: string }
+
+  variant operation { rename(rename), restore(string) }
+
+  variant edit { modify(change), move(operation) }
+
+  record write-file { path: string, bytes: list<u8> }
+
+  record spawn { path: string, args: list<string>, cwd: string, env: list<tuple<string, string>> }
+
+  variant call {
+    status,
+    stat(string),
+    read(string),
+    %list(string),
+    write(write-file),
+    workspace,
+    clock,
+    spawn(spawn),
+    wait(u32),
+    kill(u32),
+    chdir(string),
+  }
+
+  record clock { now: f64, time: string }
+
+  variant reply {
+    status(fs-status),
+    info(option<file-info>),
+    bytes(list<u8>),
+    entries(list<directory-entry>),
+    revision(u32),
+    workspace(workspace),
+    clock(clock),
+    spawned(u32),
+    exited(s32),
+    cwd(string),
+    done,
+  }
+
+  variant outcome { replied(reply), failed(string) }
+
+  record journal {
+    known: list<tuple<call, outcome>>,
+    wanted: list<call>,
+    pending: list<tuple<u32, call>>,
+    detached: list<u32>,
+    last: u32,
+  }
+
+  record watch-policy { interval: f64, deadline: f64, budget: f64 }
+
+  record pulse { resident: f64, heap: option<f64> }
+}
+
+interface core {
+  use types.{fault, watch-policy, pulse};
+
+  record watch-state { id: u32, policy: watch-policy, token: u32, deadline: bool }
+
+  record state { watchers: list<watch-state> }
+
+  record start { id: u32, policy: watch-policy }
+
+  record tick { id: u32, token: u32 }
+
+  record pong { id: u32, token: u32, pulse: pulse }
+
+  variant watch-command { start(start), timer(tick), pong(pong), crash(tick), stop(u32) }
+
+  record schedule { id: u32, token: u32, delay: f64 }
+
+  record failure { id: u32, reason: fault }
+
+  record rejection { id: u32, error: string }
+
+  variant watch-effect {
+    ping(tick),
+    schedule(schedule),
+    cancel(tick),
+    failed(failure),
+    stopped(u32),
+    rejected(rejection),
+  }
+
+  record normalize { input: string, cwd: option<string> }
+
+  record expand-home { path: string, home: string }
+
+  record is-within { path: string, root: string }
+
+  record pair { left: string, right: string }
+
+  variant message {
+    normalize(normalize),
+    is-file-path(string),
+    expand-home(expand-home),
+    parent-of(string),
+    name-of(string),
+    is-within(is-within),
+    compare-paths(pair),
+    compare-names(pair),
+    canonicalize(string),
+    terminal,
+    control-key(string),
+    is-digits(string),
+    content-type(string),
+    watch(watch-command),
+  }
+
+  record cursor-keys {
+    up: string,
+    down: string,
+    right: string,
+    left: string,
+    home: string,
+    end: string,
+    forward-delete: string,
+  }
+
+  record terminal-constants {
+    escape-code: string,
+    csi: string,
+    rubout: string,
+    backspace-key: string,
+    cursor-keys: cursor-keys,
+  }
+
+  variant effect {
+    path(string),
+    flag(bool),
+    compared(s32),
+    canonicalized(string),
+    terminal-constants(terminal-constants),
+    failed(string),
+    watch(watch-effect),
+  }
+
+  resource instance {
+    create: static func() -> result<instance, string>;
+    restore: static func(state: state) -> result<instance, string>;
+    step: func(message: message) -> result<list<effect>, string>;
+    save: func() -> state;
+  }
+}
+
+world core-package {
+  export core;
+}

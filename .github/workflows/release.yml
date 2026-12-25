@@ -1,0 +1,63 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: rustup show
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-tools
+      - uses: astral-sh/setup-uv@v6
+      - run: cargo test --locked
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Build the component
+        run: |
+          flags="--remap-path-prefix=$HOME/.cargo=/cargo"$'\x1f'"--remap-path-prefix=$PWD=/src"
+          CARGO_ENCODED_RUSTFLAGS="$flags" cargo build --locked --release --target wasm32-unknown-unknown
+          mkdir -p "dist/${GITHUB_REF_NAME#v}"
+          wasm-tools component new target/wasm32-unknown-unknown/release/*.wasm -o "dist/${GITHUB_REF_NAME#v}/package.wasm"
+          uv run --no-project --with jsonschema python release.py "$GITHUB_REF_NAME" "dist/${GITHUB_REF_NAME#v}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: dist/
+          if-no-files-found: error
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: dist
+      - name: Publish to GitHub Pages without overwriting a version
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if [ -e "$version" ]; then echo "$version is already published"; exit 1; fi
+          mv "dist/$version" "$version"
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add "$version"
+          git commit -m "Publish $version"
+          git push origin gh-pages
+      - name: Attach to the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "$GITHUB_REF_NAME" --notes "Package from $GITHUB_SHA" \
+            "$version/package.wasm" "$version/release.json"

@@ -150,7 +150,7 @@ pub enum Effect {
 }
 
 wit_bindgen::generate!({
-    path: ["../../os/share/interfaces/core@1.wit", "../../os/share/interfaces/shell@1.wit"],
+    path: ["wit/core@1.wit", "wit/shell@1.wit"],
     world: "topsi:shell/interpreter",
     with: { "topsi:core/types@1.0.0": topsi_core::wit::types },
     generate_all,
